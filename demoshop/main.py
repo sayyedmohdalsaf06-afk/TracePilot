@@ -12,7 +12,7 @@ state = {"scenario": "healthy", "logs": []}
 
 
 class Scenario(BaseModel):
-    scenario: Literal["healthy", "database_failure"]
+    scenario: Literal["healthy", "database_failure", "checkout_unavailable", "insufficient_evidence"]
 
 
 @app.post("/demo/scenario")
@@ -27,12 +27,19 @@ def set_scenario(body: Scenario):
 def health():
     with lock:
         failed = state["scenario"] == "database_failure"
-    return {"service": "checkout", "status": "healthy", "database": "unreachable" if failed else "healthy", "simulated": True}
+        unavailable = state["scenario"] == "checkout_unavailable"
+        unknown = state["scenario"] == "insufficient_evidence"
+    return {"service": "checkout", "status": "unknown" if unknown else ("unavailable" if unavailable else "healthy"), "database": "unknown" if unknown else ("unreachable" if failed else "healthy"), "simulated": True}
 
 
 @app.post("/checkout")
 def checkout():
     with lock:
+        if state["scenario"] == "checkout_unavailable":
+            state["logs"].append({"service": "checkout", "level": "error", "message": "Checkout service unavailable"})
+            return JSONResponse(status_code=503, content={"error": "checkout_unavailable", "simulated": True})
+        if state["scenario"] == "insufficient_evidence":
+            return JSONResponse(status_code=503, content={"error": "unknown", "simulated": True})
         if state["scenario"] == "database_failure":
             state["logs"].append({"service": "checkout", "level": "error", "message": "Database connection timed out"})
             state["logs"] = state["logs"][-100:]
