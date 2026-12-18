@@ -167,7 +167,7 @@ export function Report({
         <div className="metadata">
           <span>
             <Clock3 />
-            {date(run.created_at)}
+            Recorded {date(run.created_at)}
           </span>
           <span>
             <Activity />

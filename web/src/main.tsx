@@ -25,6 +25,8 @@ import {
   scenarios,
   startRun,
   summarize,
+  runLabel,
+  reviewCount,
   type Health,
   type Run,
 } from "./data";
@@ -155,8 +157,8 @@ function Evaluation({ runs, open }: { runs: Run[]; open: (r: Run) => void }) {
           "Agent runs": rows.length,
           "Failed runs": stats.failed,
           "Median duration": duration(stats.median),
-          "Reports reviewed": stats.reviewed + " / " + stats.reports,
-          "Supported by reviewer": stats.supported + " / " + stats.reviewed,
+          "Reports reviewed": reviewCount(stats.reviewed, stats.reports),
+          "Supported by reviewer": reviewCount(stats.supported, stats.reviewed),
         }).map(([key, value]) => (
           <div key={key}>
             {key}
@@ -187,7 +189,7 @@ function Evaluation({ runs, open }: { runs: Run[]; open: (r: Run) => void }) {
                   <button onClick={() => open(r)}>
                     {r.problem}
                     <small>
-                      {date(r.created_at)} · #{r.id.slice(0, 8)}
+                      {runLabel(r)} · {date(r.created_at)} · #{r.id.slice(0, 8)}
                     </small>
                   </button>
                 </td>
@@ -200,7 +202,9 @@ function Evaluation({ runs, open }: { runs: Run[]; open: (r: Run) => void }) {
                   {r.agent_metadata?.input_tokens ?? "—"} /{" "}
                   {r.agent_metadata?.output_tokens ?? "—"}
                 </td>
-                <td>{readable(r.review?.verdict || "Unreviewed")}</td>
+                <td>
+                  {readable(r.report ? r.review?.verdict || "Unreviewed" : "—")}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -258,7 +262,7 @@ function App() {
   const visible = runs.filter(
     (r) =>
       (!status || r.status === status) &&
-      [r.problem, r.id, r.service, r.report?.summary]
+      [r.problem, r.id, r.service, runLabel(r), r.report?.summary]
         .join(" ")
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
@@ -303,7 +307,7 @@ function App() {
           </button>
         </div>
         <div className="health row">
-          <span>Current demo</span>
+          <span>DemoShop now</span>
           {[
             ["Checkout", health?.status],
             ["Database", health?.database],
@@ -375,7 +379,7 @@ function App() {
                     </div>
                     <strong>{r.problem}</strong>
                     <small className="mono">
-                      #{r.id.slice(0, 8)} · {r.service}
+                      #{r.id.slice(0, 8)} · {runLabel(r)}
                     </small>
                   </button>
                 ))}

@@ -124,3 +124,27 @@ export const date = (value: string) =>
     minute: "2-digit",
   });
 export const readable = (s: string) => s.replaceAll("_", " ");
+
+// Summarize recorded observations without inferring a diagnosis or scenario.
+export function runLabel(run: Run) {
+  if (run.agent_metadata?.error) return readable(run.agent_metadata.error);
+  const checks = run.steps.filter((step) => step.status === "completed");
+  if (checks.some((step) => step.result.database === "unreachable"))
+    return "Database unreachable";
+  if (checks.some((step) => step.result.status === "unavailable"))
+    return "Checkout unavailable";
+  if (run.status === "inconclusive") return "Insufficient evidence";
+  if (
+    checks.some((step) =>
+      step.result.entries?.some((entry) =>
+        entry.message.includes("latency exceeded"),
+      ),
+    )
+  )
+    return "Latency warning";
+  return run.service;
+}
+
+export function reviewCount(count: number, total: number) {
+  return total ? count + " / " + total : "—";
+}

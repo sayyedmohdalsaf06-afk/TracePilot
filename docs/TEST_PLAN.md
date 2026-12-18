@@ -37,4 +37,4 @@ The offline suite contains 20 passing tests, including scenario simulation, requ
 
 ## Phase 3 verification
 
-See [Dashboard and evaluation](DASHBOARD.md) for browser coverage and remaining work. The local suite now contains 27 Python tests and two frontend tests. Run `python -m pytest -q tests/test_scenarios.py` for the five deterministic evidence cases. These cover simulated signals independently of Gemini. The local review API tests verify edits preserve reports and reject invalid verdicts, missing records and absent reports. The frontend tests cover missing data, review counts and median latency including failed agent runs.
+See [Dashboard and evaluation](DASHBOARD.md) for browser coverage and remaining work. The local suite now contains 27 Python tests and four frontend tests. Run `python -m pytest -q tests/test_scenarios.py` for the five deterministic evidence cases. These cover simulated signals independently of Gemini. The local review API tests verify edits preserve reports and reject invalid verdicts, missing records and absent reports. The frontend tests cover missing data, review counts and median latency including failed agent runs.

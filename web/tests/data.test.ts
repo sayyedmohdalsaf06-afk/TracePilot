@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { summarize, duration, type Run } from "../src/data";
+import {
+  runLabel,
+  reviewCount,
+  summarize,
+  duration,
+  type Run,
+} from "../src/data";
 
 test("empty evaluation does not imply a measured latency", () => {
   assert.equal(duration(summarize([]).median), "—");
@@ -34,4 +40,21 @@ test("include failures in latency and exclude unreviewed reports from reviewer c
     supported: 1,
     median: 2500,
   });
+});
+
+test("distinguish no reviews from zero supported reports", () => {
+  assert.equal(reviewCount(0, 0), "—");
+  assert.equal(reviewCount(0, 3), "0 / 3");
+});
+
+test("history distinguishes a provider failure from observed database state", () => {
+  const run = {
+    service: "checkout",
+    steps: [{ status: "completed", result: { database: "unreachable" } }],
+  } as Run;
+  assert.equal(runLabel(run), "Database unreachable");
+  assert.equal(
+    runLabel({ ...run, agent_metadata: { error: "provider_timeout" } } as Run),
+    "provider timeout",
+  );
 });
