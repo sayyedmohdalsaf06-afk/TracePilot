@@ -12,7 +12,7 @@ state = {"scenario": "healthy", "logs": []}
 
 
 class Scenario(BaseModel):
-    scenario: Literal["healthy", "database_failure", "checkout_unavailable", "insufficient_evidence"]
+    scenario: Literal["healthy", "database_failure", "checkout_unavailable", "insufficient_evidence", "slow_response"]
 
 
 @app.post("/demo/scenario")
@@ -40,6 +40,9 @@ def checkout():
             return JSONResponse(status_code=503, content={"error": "checkout_unavailable", "simulated": True})
         if state["scenario"] == "insufficient_evidence":
             return JSONResponse(status_code=503, content={"error": "unknown", "simulated": True})
+        if state["scenario"] == "slow_response":
+            state["logs"].append({"service": "checkout", "level": "warning", "message": "Simulated checkout latency exceeded threshold"})
+            return JSONResponse(status_code=200, content={"status": "completed", "simulated": True, "latency": "elevated"})
         if state["scenario"] == "database_failure":
             state["logs"].append({"service": "checkout", "level": "error", "message": "Database connection timed out"})
             state["logs"] = state["logs"][-100:]
