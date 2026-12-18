@@ -39,3 +39,11 @@ Final Gemini model, LangGraph adoption, exact demo scenarios, future source inte
 ## Learning milestones
 
 Explain the problem and stakeholders; map requirements to tests; draw the architecture; independently write a tool function; trace a Gemini tool call; query saved investigations; run tests and explain a failure. Keep documentation synchronized with implemented behavior.
+
+## Initial delivery
+
+1. Journey and four V1 scenarios selected. Remaining scenarios are planned.
+2. Requirements and acceptance mapping updated; owner review welcome.
+3. Python tool loop selected provisionally; Gemini model remains configurable pending account validation.
+4. Milestones ordered by dependency as above.
+5. Milestone 1 started with a local in-memory DemoShop and two tests. Dashboard, agent and database remain future work.
