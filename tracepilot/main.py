@@ -102,6 +102,8 @@ def create_agent_investigation(body: CreateInvestigation):
             agent_metadata={
                 "provider": "gemini", "model": provider.model, "prompt_version": PROMPT_VERSION,
                 "max_tool_calls": MAX_TOOL_CALLS, "max_model_calls": MAX_MODEL_CALLS,
+                "timeout_ms": getattr(provider, "timeout_ms", None),
+                "thinking_level": getattr(provider, "thinking_level", None),
                 "model_calls": run.model_calls, "input_tokens": run.input_tokens,
                 "output_tokens": run.output_tokens, "duration_ms": run.duration_ms, "error": run.error,
             },

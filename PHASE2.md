@@ -15,7 +15,7 @@ The dispatcher validates arguments, rejects unlisted tools and records accepted/
 
 ## Limits
 
-At most five requested checks and six model calls per investigation, including rejected checks. An oversized batch is rejected before execution. The SDK uses a 30-second HTTP timeout per request and one attempt; max output is 4096 tokens per call. These are code constants, not a hard overall wall-clock deadline. Tools are local in-memory lookups; there are no external tool calls or separate tool timeouts. The API is synchronous and persists results when a run ends. In-flight progress, interruption recovery, authentication and shared deployment are outside this phase.
+At most five requested checks and six model calls per investigation, including rejected checks. An oversized batch is rejected before execution. The SDK uses a 60-second HTTP timeout per request and one attempt; max output is 4096 tokens per call. Gemini 3.x models use low thinking level to suit the lightweight investigation workload. These are code constants, not a hard overall wall-clock deadline. Tools are local in-memory lookups; there are no external tool calls or separate tool timeouts. The API is synchronous and persists results when a run ends. In-flight progress, interruption recovery, authentication and shared deployment are outside this phase.
 
 Only fictional incident descriptions and synthetic tool outputs should be submitted to Gemini. Never enter credentials or real company data. Keys are environment variables and never written to the database. Model access, limits and pricing depend on the account; select an accessible function-calling model before testing.
 
@@ -46,7 +46,7 @@ Use DemoShop at `http://127.0.0.1:8000/demo/docs` to activate a scenario and cal
 
 ## Verification
 
-- Offline: 15 tests passed, including scripted tool selection, inconclusive evidence, invalid arguments, budget enforcement, failed checks, provider failure and report persistence. The actual SDK data types were exercised with a mocked response; no API requests were made.
+- Offline: 18 tests passed, including scripted tool selection, inconclusive evidence, invalid arguments, budget enforcement, failed checks, provider failure and report persistence. The actual SDK data types were exercised with a mocked response; no API requests were made.
 - SQLite migration from 0001 to 0002 preserved an existing investigation and matched ORM metadata.
-- Phase 1 PostgreSQL integration passed on the target Mac. Phase 2 PostgreSQL migration and live Gemini calls still require target-machine verification. Dependency deprecation warnings remain.
+- Phase 1 PostgreSQL integration passed on the target Mac. Phase 2 PostgreSQL migration and live Gemini agent calls still require target-machine verification. Basic Gemini 3.8 Flash text generation succeeded; the first tool-calling request returned a provider 504 deadline error. The timeout was raised from 30 to 60 seconds and low thinking configured; the live retest is pending. Dependency deprecation warnings remain.
 - Live acceptance: database failure should cite observed connectivity or log evidence; insufficient evidence should result in inconclusive without a guessed cause. Capture actual model, results and timings for subsequent evaluation, not production performance claims.

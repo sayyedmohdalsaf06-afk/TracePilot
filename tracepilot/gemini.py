@@ -4,7 +4,7 @@ import os
 
 from tracepilot.agent import Call, ProviderFailure, Report, SYSTEM_PROMPT, TOOLS, Turn
 
-MODEL_TIMEOUT_MS = 30_000
+MODEL_TIMEOUT_MS = 60_000
 
 
 class GeminiProvider:
@@ -14,11 +14,13 @@ class GeminiProvider:
 
         self.types = types
         self.model = model
+        self.thinking_level = "LOW" if model.removeprefix("models/").startswith("gemini-3.") else None
+        self.timeout_ms = MODEL_TIMEOUT_MS
         self.client = genai.Client(
             api_key=api_key,
             vertexai=False,
             http_options=types.HttpOptions(
-                timeout=MODEL_TIMEOUT_MS,
+                timeout=self.timeout_ms,
                 retry_options=types.HttpRetryOptions(attempts=1),
             ),
         )
@@ -40,6 +42,8 @@ class GeminiProvider:
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
             tool_config=types.ToolConfig(function_calling_config=types.FunctionCallingConfig(mode="ANY")),
             max_output_tokens=4096,
+            thinking_config=(types.ThinkingConfig(thinking_level=self.thinking_level)
+                             if self.thinking_level else None),
         )
 
     def next_turn(self, results):
@@ -62,8 +66,12 @@ class GeminiProvider:
                 error = "provider_rate_limited"
             elif code == 404:
                 error = "provider_model_unavailable"
-            elif isinstance(exc, TimeoutError) or "timeout" in type(exc).__name__.lower():
+            elif code in {408, 504} or isinstance(exc, TimeoutError) or "timeout" in type(exc).__name__.lower():
                 error = "provider_timeout"
+            elif code in {500, 502, 503}:
+                error = "provider_unavailable"
+            elif code == 400:
+                error = "provider_invalid_request"
             else:
                 error = "provider_error"
             raise ProviderFailure(error) from None
