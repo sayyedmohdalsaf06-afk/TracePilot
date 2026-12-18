@@ -91,3 +91,13 @@ Dashboard and scenario selector; new investigation; live or refreshed tool timel
 ## Future integration boundary
 
 V2 can introduce a source adapter for one authorized test application. Real connections require authentication, securely stored credentials, access boundaries and explicit rules about data sent to the model. They are not present in V1.
+
+## V1 decision record
+
+Use a bounded Python tool-calling loop with the Google Gen AI SDK as the first implementation. Reassess LangGraph if investigation state or branching warrants it. Gemini model ID is configurable because actual account availability and quota remain unknown. Check the model supports function calling before enabling live calls. Read-only tools are allowlisted and inputs validated. Default proposal: at most five tool calls, 10-second tool timeout, 45-second model timeout, all configurable. Model output must reference existing evidence identifiers; unsupported claims are shown as unverified.
+
+DemoShop milestone 1 uses process-local simulated state, a lock and a bounded log buffer. It has POST /demo/scenario with healthy or database_failure, GET /health, POST /checkout, GET /logs. A failure is simulated, not a real PostgreSQL outage. Reset returns to healthy and clears logs. This is local single-process demo behavior, not durable or multi-worker state. Future scenarios remain unimplemented.
+
+For investigation persistence, use UUID identifiers, created_at, updated_at, service, problem, status, provider, model and prompt version; tool steps use investigation ID, ordinal, tool name, validated arguments, status, timestamps, output and error; reports store summary, possible cause, evidence IDs, next steps and uncertainty; feedback links to an investigation. Validate API responses and preserve evidence. Restart recovery is planned and unimplemented.
+
+UI progression: choose scenario → trigger demo checkout → describe incident → request investigation → show real tool steps and evidence → review report → view history. Pending, failed and inconclusive states remain visible. Suggested incident endpoints in the table above are planned, not implemented.
