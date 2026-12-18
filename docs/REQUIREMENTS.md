@@ -48,3 +48,7 @@ Real company connections, automatic fixes, real customer data, payments, multi-c
 - Will a plain Python tool loop or LangGraph be clearer for the V1 implementation?
 - Which incident scenarios best fit available development time?
 - Will the later hosted demonstration be read-only or require additional controls?
+
+## V1 decisions and user journey
+
+V1 scenarios are healthy, database failure, checkout unavailable, and insufficient evidence. Database failure is the first implementation slice. A developer chooses a scenario, triggers checkout to generate evidence, starts an investigation, reviews actual tool results, and reopens the report. Show provider unavailable, timeout, rejected tool and insufficient evidence distinctly. V1 is local, single user and simulated. Feedback remains a should-have.
