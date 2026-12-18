@@ -30,6 +30,7 @@ class Investigation(Base):
     status: Mapped[str] = mapped_column(String(30), default="collected")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     agent_metadata: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    review: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     report: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     steps: Mapped[list["Step"]] = relationship(back_populates="investigation", cascade="all, delete-orphan", order_by="Step.id")
 
@@ -61,7 +62,7 @@ def serialize(item: Investigation):
         created_at = created_at.replace(tzinfo=timezone.utc)
     return {"id": item.id, "service": item.service, "problem": item.problem, "status": item.status,
             "created_at": created_at.isoformat(),
-            "report": item.report, "agent_metadata": item.agent_metadata,
+            "review": item.review, "report": item.report, "agent_metadata": item.agent_metadata,
             "steps": [{"evidence_id": i, "tool": s.tool, "status": s.status, "result": s.result,
                        "arguments": s.arguments, "duration_ms": s.duration_ms} for i, s in enumerate(item.steps, 1)]}
 
@@ -129,6 +130,28 @@ def get_investigation(investigation_id: str):
         item = db.get(Investigation, investigation_id)
         if item is None:
             raise HTTPException(404, "Investigation not found")
+        return serialize(item)
+
+
+class Review(BaseModel):
+    verdict: Literal["supported", "needs_revision"]
+    note: str = Field(default="", max_length=1000)
+
+
+@app.put("/investigations/{investigation_id}/review")
+def review_investigation(investigation_id: str, body: Review):
+    """Replace the single local review without modifying the original evidence."""
+    with Session.begin() as db:
+        item = db.get(Investigation, investigation_id)
+        if item is None:
+            raise HTTPException(404, "Investigation not found")
+        if not item.report:
+            raise HTTPException(409, "A report is required for review")
+        item.review = {
+            "verdict": body.verdict,
+            "note": body.note.strip(),
+            "reviewed_at": datetime.now(timezone.utc).isoformat(),
+        }
         return serialize(item)
 
 

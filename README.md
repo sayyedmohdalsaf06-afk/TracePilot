@@ -4,7 +4,7 @@ A local incident investigation application for software engineers. TracePilot ga
 
 ## Status
 
-V1 Phase 1 is locally verified on macOS with PostgreSQL. Phase 2 is locally verified with Gemini 3.1 Flash-Lite, model-generated reports, a deterministic insufficient-evidence safeguard and PostgreSQL persistence. The 20-test offline suite passes; report quality still requires human review. The React dashboard and evaluation workflow are planned for Phase 3. All incidents and service data are simulated.
+V1 Phase 1 is locally verified on macOS with PostgreSQL. Phase 2 is locally verified with Gemini 3.1 Flash-Lite, model-generated reports, a deterministic insufficient-evidence safeguard and PostgreSQL persistence. The Phase 2 offline suite passed; report quality still requires human review. Phase 3 adds a React dashboard, evidence inspection, reviewer notes and evaluation summaries. All incidents and service data are simulated.
 
 ## Run locally
 
@@ -25,6 +25,20 @@ uvicorn tracepilot.main:app --reload
 - [DemoShop API](http://127.0.0.1:8000/demo/docs)
 
 Select a simulated scenario in DemoShop, call checkout, and create an investigation in TracePilot. The default collection mode needs no provider. For agent mode, see [Phase 2 setup and contract](PHASE2.md). Run locally in a single process. Never send real customer data or credentials to the demo.
+
+## Dashboard
+
+Use the same server shell for DATABASE_URL, GEMINI_API_KEY and GEMINI_MODEL. Set them before starting Uvicorn. Evidence-only mode works without Gemini. Upgrade existing databases with `alembic upgrade head` before starting the API.
+
+In a second terminal, from the repository root, use Node 24 (tested) with npm.
+
+```bash
+cd web
+npm ci
+npm run dev
+```
+
+Open [TracePilot](http://127.0.0.1:5173). Choose **New investigation** to run a simulated checkout. Select **Use current evidence** to preserve the current demo logs. See [Dashboard and evaluation](docs/DASHBOARD.md) for review instructions and limitations.
 
 ## Documentation
 

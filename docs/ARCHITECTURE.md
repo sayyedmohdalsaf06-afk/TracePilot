@@ -105,3 +105,7 @@ UI progression: choose scenario → trigger demo checkout → describe incident 
 ## Implementation update — Phase 2
 
 For the current contract and limits, see [Phase 2](../PHASE2.md). The existing `POST /investigations` supports `mode: collect` (default) and `mode: agent`. Agent reports and metadata are stored as nullable JSON columns on investigations, with validated tool arguments and durations on steps. The actual read-only tools are `get_service_status`, `get_database_status`, and `get_recent_logs`; `submit_report` terminates the loop. Evidence IDs are per-investigation ordinals. Phase 2 uses a synchronous six-model-call/five-tool budget and 60-second per-request provider timeout and low thinking for Gemini 3.x. The earlier proposed state and endpoints do not represent implemented behavior. All scenarios are implemented as simulations; slow response emits a synthetic warning.
+
+## Phase 3 implementation
+
+The React and TypeScript client uses Vite's local /api proxy. Component styles use plain CSS and locally bundled Inter. A single editable review is stored in a nullable JSON column on each investigation (revision 0003). PUT /investigations/{id}/review accepts verdict (supported or needs_revision) and an optional note of up to 1000 characters. The API adds a UTC timestamp. Existing reports and evidence remain unchanged. The browser receives no Gemini credential. See [dashboard workflow](DASHBOARD.md).

@@ -46,4 +46,4 @@ Explain the problem and stakeholders; map requirements to tests; draw the archit
 2. Requirements and acceptance mapping updated; owner review welcome.
 3. Python tool loop selected and verified with Gemini 3.1 Flash-Lite; model remains configurable.
 4. Milestones ordered by dependency as above.
-5. Phase 1 completed; Phase 2 core workflow verified locally with PostgreSQL, 20 automated tests, a model-generated diagnosis and a backend-generated inconclusive report. See [Phase 2 verification](../PHASE2.md) for measured results and limitations. Phase 3 dashboard and repeatable evaluation remain next.
+5. Phase 1 completed; Phase 2 core workflow verified locally with PostgreSQL, 20 automated tests, a model-generated diagnosis and a backend-generated inconclusive report. See [Phase 2 verification](../PHASE2.md) for measured results and limitations. Phase 3 adds the local dashboard, review storage and five repeatable scenario checks. Target Mac acceptance and held-out report evaluation remain open.

@@ -1,6 +1,6 @@
 # Verification, validation and evaluation plan
 
-**Status:** Phase 1 and Phase 2 core checks completed; Phase 3 UI and repeatable evaluation planned. No benchmark claims yet.
+**Status:** Phase 1 and Phase 2 core checks completed; Phase 3 UI smoke checks and repeatable scenario checks completed locally. No benchmark claims yet.
 
 ## Acceptance and integration checks
 
@@ -33,4 +33,8 @@ Record baseline; inspect failed development cases; change one instruction or too
 
 ## Phase 1 and Phase 2 verification
 
-The offline suite contains 20 passing tests, including scenario simulation, request validation, read-only tool dispatch, rejected inputs, execution limits, provider errors, evidence reference validation, report persistence and the insufficient-evidence safeguard. Phase 1 PostgreSQL storage and Phase 2 migration and report storage were verified on the target Mac. Live model-generated database-failure and backend-generated inconclusive reports were observed using Gemini 3.1 Flash-Lite; the model diagnosis still contained an unsupported inference about empty logs. See [Phase 1](../PHASE1.md) and [Phase 2](../PHASE2.md) for actual results. UI, feedback, repeated live evaluation of the remaining scenarios, held-out cases and restart recovery checks remain open. Do not treat offline scripted outputs or the development acceptance runs as measures of general model accuracy.
+The offline suite contains 20 passing tests, including scenario simulation, request validation, read-only tool dispatch, rejected inputs, execution limits, provider errors, evidence reference validation, report persistence and the insufficient-evidence safeguard. Phase 1 PostgreSQL storage and Phase 2 migration and report storage were verified on the target Mac. Live model-generated database-failure and backend-generated inconclusive reports were observed using Gemini 3.1 Flash-Lite; the model diagnosis still contained an unsupported inference about empty logs. See [Phase 1](../PHASE1.md) and [Phase 2](../PHASE2.md) for actual results. Repeated live evaluation of the remaining scenarios, held-out cases and restart recovery checks remain open. Do not treat offline scripted outputs or the development acceptance runs as measures of general model accuracy.
+
+## Phase 3 verification
+
+See [Dashboard and evaluation](DASHBOARD.md) for browser coverage and remaining work. The local suite now contains 27 Python tests and two frontend tests. Run `python -m pytest -q tests/test_scenarios.py` for the five deterministic evidence cases. These cover simulated signals independently of Gemini. The local review API tests verify edits preserve reports and reject invalid verdicts, missing records and absent reports. The frontend tests cover missing data, review counts and median latency including failed agent runs.
