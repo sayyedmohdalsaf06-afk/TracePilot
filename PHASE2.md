@@ -11,7 +11,7 @@ The agent works only with the fictional DemoShop checkout service. It uses a sma
 | get_recent_logs | Optional limit, integer 1–100 | Recent checkout logs |
 | submit_report | Structured report | Final result; does not access infrastructure |
 
-The dispatcher validates arguments, rejects unlisted tools and records accepted/rejected/failed checks. Evidence identifiers are 1-based ordinals within an investigation. Reports must cite completed checks; unknown-only evidence cannot support a completed report. The report contains a summary, possible cause (or null), confidence label, uncertainty and suggested next checks. Confidence is qualitative and uncalibrated; reference validation does not prove semantic correctness. Human review is required.
+The dispatcher validates arguments, rejects unlisted tools and records accepted/rejected/failed checks. Evidence identifiers are 1-based ordinals within an investigation. Reports must cite completed checks; unknown-only evidence cannot support a completed report. The report contains a summary, possible cause (or null), confidence label, uncertainty and suggested next checks. When all three checks complete with explicitly unknown health/connectivity and an empty log result, the backend terminates safely with an inconclusive report and records report_origin=backend_safeguard. Other accepted reports record report_origin=model; failures remain distinct. Confidence is qualitative and uncalibrated; reference validation does not prove semantic correctness. Human review is required.
 
 ## Limits
 
@@ -46,7 +46,12 @@ Use DemoShop at `http://127.0.0.1:8000/demo/docs` to activate a scenario and cal
 
 ## Verification
 
-- Offline: 18 tests passed, including scripted tool selection, inconclusive evidence, invalid arguments, budget enforcement, failed checks, provider failure and report persistence. The actual SDK data types were exercised with a mocked response; no API requests were made.
+- Offline: 20 tests passed, including scripted tool selection, inconclusive evidence, invalid arguments, budget enforcement, failed checks, provider failure and report persistence. The actual SDK data types were exercised with a mocked response; no API requests were made.
 - SQLite migration from 0001 to 0002 preserved an existing investigation and matched ORM metadata.
 - Phase 1 PostgreSQL integration passed on the target Mac. Phase 2 PostgreSQL migration and live Gemini agent calls still require target-machine verification. Basic Gemini 3.8 Flash text generation succeeded; the first tool-calling request returned a provider 504 deadline error. The timeout was raised from 30 to 60 seconds and low thinking configured; the live retest is pending. Dependency deprecation warnings remain.
 - Live acceptance: database failure should cite observed connectivity or log evidence; insufficient evidence should result in inconclusive without a guessed cause. Capture actual model, results and timings for subsequent evaluation, not production performance claims.
+
+
+## Live verification and follow-up
+
+On 19 December 2026, migration 0002 and agent persistence were verified with PostgreSQL on the target Mac. Gemini 3.8 Flash experienced a deadline error and a separate invalid follow-up request; the latter was not reproduced with its full upstream error detail. Gemini 3.1 Flash-Lite completed a direct database-failure test in 2.940 s (2 model calls, 1,409 input and 219 candidate output tokens) and an API investigation in 2.746 s (2 calls, 1,395 input and 180 candidate output tokens), with its report confirmed in PostgreSQL. These individual runs are not benchmarks. The model correctly identified observed database unreachability but overstated certainty, and the direct run extrapolated a single log entry. Prompt incident-v2 explicitly requires uncertainty and precise evidence descriptions. A live insufficient-evidence run previously failed report validation; the new backend safeguard distinguishes this expected condition from an execution failure. Live retesting of the new prompt and safeguard is pending.

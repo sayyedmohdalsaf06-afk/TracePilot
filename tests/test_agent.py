@@ -56,6 +56,7 @@ def test_dynamic_calls_and_report():
     run = investigate(provider)
     assert run.status == "completed"
     assert run.report["evidence_ids"] == [1, 2]
+    assert run.report_origin == "model"
     assert [step.tool for step in run.steps] == ["get_database_status", "get_recent_logs"]
     assert provider.results[1][0][1]["result"]["database"] == "unreachable"
     assert run.input_tokens == 30 and run.output_tokens == 15
@@ -152,3 +153,34 @@ def test_unconfigured_agent_returns_503(monkeypatch, api_client):
     })
     assert response.status_code == 503
     assert response.json()["detail"] == "gemini_not_configured"
+
+
+def test_all_unknown_checks_stop_with_explicit_safeguard():
+    demo.set_scenario(demo.Scenario(scenario="insufficient_evidence"))
+    provider = ScriptedProvider([
+        Call("get_service_status", {}),
+        Call("get_database_status", {}),
+        Call("get_recent_logs", {}),
+    ])
+    run = investigate(provider)
+    assert run.status == "inconclusive"
+    assert run.report_origin == "backend_safeguard"
+    assert run.report["possible_cause"] is None
+    assert run.report["confidence"] == "low"
+    assert run.report["evidence_ids"] == [1, 2, 3]
+    assert run.model_calls == 1 and run.error is None
+
+
+def test_safeguard_does_not_override_a_failed_check(monkeypatch):
+    from tracepilot import agent
+    def broken():
+        raise RuntimeError("tool failure")
+    monkeypatch.setitem(agent.TOOLS, "get_service_status", (agent.EmptyArgs, broken, "test"))
+    demo.set_scenario(demo.Scenario(scenario="insufficient_evidence"))
+    run = investigate(ScriptedProvider(
+        [Call("get_service_status", {}), Call("get_database_status", {}), Call("get_recent_logs", {})],
+        ProviderFailure("provider_timeout"),
+    ))
+    assert run.status == "failed"
+    assert run.report_origin is None
+    assert run.error == "provider_timeout"
