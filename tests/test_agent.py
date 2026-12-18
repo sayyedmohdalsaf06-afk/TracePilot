@@ -184,3 +184,42 @@ def test_safeguard_does_not_override_a_failed_check(monkeypatch):
     assert run.status == "failed"
     assert run.report_origin is None
     assert run.error == "provider_timeout"
+
+
+def test_latency_report_repaired_without_rerunning_checks():
+    demo.set_scenario(demo.Scenario(scenario="slow_response"))
+    demo.checkout()
+    provider = ScriptedProvider(
+        [Call("get_service_status", {}), Call("get_database_status", {}), Call("get_recent_logs", {})],
+        [report(outcome="inconclusive", confidence="high", possible_cause=None)],
+        [report(outcome="inconclusive", confidence="low", possible_cause=None,
+                summary="Checkout latency exceeded threshold.", evidence_ids=[3])],
+    )
+    run = investigate(provider)
+    assert run.status == "inconclusive" and run.report_origin == "model"
+    assert run.report_retries == 1 and run.model_calls == 3
+    assert run.error is None and len(run.steps) == 3
+    assert provider.results[-1][0][1]["allowed_evidence_ids"] == [1, 2, 3]
+    assert run.input_tokens == 30 and run.output_tokens == 15
+
+
+def test_second_invalid_report_remains_failed():
+    run = investigate(ScriptedProvider(
+        [Call("get_recent_logs", {}), Call("get_service_status", {})],
+        [report(evidence_ids=[999])],
+        [report(evidence_ids=[999])],
+    ))
+    assert run.error == "invalid_report" and run.report is None
+    assert run.validation_issue == "invalid evidence citation" and run.report_retries == 1
+
+
+def test_correction_cannot_request_more_checks_or_echo_raw_data():
+    provider = ScriptedProvider(
+        [Call("get_service_status", {})],
+        [report(confidence="sensitive input")],
+        [Call("get_recent_logs", {})],
+    )
+    run = investigate(provider)
+    assert run.error == "invalid_report_call" and len(run.steps) == 1
+    assert run.validation_issue == "Invalid report fields: confidence"
+    assert "sensitive input" not in str(provider.results)

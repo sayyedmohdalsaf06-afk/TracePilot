@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from demoshop import main as demo
 
-PROMPT_VERSION = "incident-v2"
+PROMPT_VERSION = "incident-v3"
 MAX_TOOL_CALLS = 5
 MAX_MODEL_CALLS = 6
 SYSTEM_PROMPT = """You investigate fictional checkout incidents using read-only tools.
@@ -21,6 +21,10 @@ immediate symptom is clear, explain what underlying cause is not established.
 Describe the actual number of log entries and never infer frequency from one entry.
 Next checks are suggestions for a human, never actions you execute.
 A healthy service process does not imply a healthy database.
+A latency warning establishes a symptom only. If the cause is unknown, describe
+the observed delay in summary, use outcome "inconclusive", confidence "low",
+and omit possible_cause. Cite numeric IDs such as [1, 3], never strings like "E1".
+If submit_report returns a validation error, submit one corrected report alone.
 """
 
 
@@ -95,6 +99,8 @@ class Run:
     report: dict | None = None
     error: str | None = None
     report_origin: str | None = None
+    validation_issue: str | None = None
+    report_retries: int = 0
     model_calls: int = 0
     input_tokens: int | None = None
     output_tokens: int | None = None
@@ -127,6 +133,25 @@ def dispatch(call: Call) -> Evidence:
     return Evidence(name, status, args, result, round((monotonic() - start) * 1000))
 
 
+def informative(step: Evidence) -> bool:
+    return step.status == "completed" and (
+        step.result.get("status") in {"healthy", "unavailable"}
+        or step.result.get("database") in {"healthy", "unreachable"}
+        or bool(step.result.get("entries"))
+    )
+
+
+def rejection_reason(exc: ValueError) -> str:
+    """Return only schema field names or fixed validator messages."""
+    if isinstance(exc, ValidationError):
+        fields = sorted({
+            str(error["loc"][0]) for error in exc.errors(include_input=False)
+            if error["loc"] and error["loc"][0] in Report.model_fields
+        })
+        return "Invalid report fields: " + ", ".join(fields) if fields else "Invalid report schema"
+    return str(exc)
+
+
 def validate_report(arguments: dict, steps: list[Evidence]) -> Report:
     report = Report.model_validate(arguments)
     valid_ids = {i for i, step in enumerate(steps, 1) if step.status == "completed"}
@@ -137,13 +162,7 @@ def validate_report(arguments: dict, steps: list[Evidence]) -> Report:
     if report.outcome == "inconclusive" and (report.possible_cause is not None or report.confidence != "low"):
         raise ValueError("inconclusive report must express uncertainty")
     # Unknown health plus absent logs cannot justify an affirmative conclusion.
-    meaningful = any(
-        step.status == "completed" and (
-            step.result.get("status") in {"healthy", "unavailable"}
-            or step.result.get("database") in {"healthy", "unreachable"}
-            or bool(step.result.get("entries"))
-        ) for i, step in enumerate(steps, 1) if i in report.evidence_ids
-    )
+    meaningful = any(informative(steps[i - 1]) for i in report.evidence_ids)
     if report.outcome == "completed" and not meaningful:
         raise ValueError("insufficient evidence")
     return report
@@ -191,6 +210,9 @@ def investigate(provider: Provider) -> Run:
             output_known &= turn.output_tokens is not None
             input_total += turn.input_tokens or 0
             output_total += turn.output_tokens or 0
+            if run.report_retries and (len(turn.calls) != 1 or turn.calls[0].name != "submit_report"):
+                run.error = "invalid_report_call"
+                break
             if not turn.calls:
                 run.error = "missing_function_call"
                 break
@@ -200,9 +222,20 @@ def investigate(provider: Provider) -> Run:
                     break
                 try:
                     report = validate_report(turn.calls[0].arguments, run.steps)
-                except (ValueError, ValidationError):
-                    run.error = "invalid_report"
-                    break
+                except ValueError as exc:
+                    run.validation_issue = rejection_reason(exc)
+                    if run.report_retries or run.model_calls >= MAX_MODEL_CALLS or not any(map(informative, run.steps)):
+                        run.error = "invalid_report"
+                        break
+                    run.report_retries = 1
+                    results = [(Call("submit_report", {}, turn.calls[0].call_id), {
+                        "error": run.validation_issue,
+                        "allowed_evidence_ids": [
+                            i for i, step in enumerate(run.steps, 1) if step.status == "completed"
+                        ],
+                        "instruction": "Resubmit only submit_report. For an unknown cause use inconclusive, low confidence and omit possible_cause.",
+                    })]
+                    continue
                 run.report = report.model_dump()
                 run.report_origin = "model"
                 run.status = report.outcome

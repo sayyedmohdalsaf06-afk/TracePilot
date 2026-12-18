@@ -108,6 +108,8 @@ def create_agent_investigation(body: CreateInvestigation):
                 "model_calls": run.model_calls, "input_tokens": run.input_tokens,
                 "output_tokens": run.output_tokens, "duration_ms": run.duration_ms, "error": run.error,
                 "report_origin": run.report_origin,
+                "validation_issue": run.validation_issue,
+                "report_retries": run.report_retries,
             },
         )
         for step in run.steps:
