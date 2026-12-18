@@ -10,10 +10,10 @@ For local experimentation without PostgreSQL, omit DATABASE_URL and run the migr
 
 ## Workflow
 
-Set a scenario through POST /demo/demo/scenario. Supported values are healthy, database_failure, checkout_unavailable and insufficient_evidence. Call POST /demo/checkout to produce a checkout event. POST /investigations with service checkout and a problem description records the observed health and logs. Reopen it using GET /investigations/{id}, or list records with GET /investigations.
+Set a scenario through POST /demo/demo/scenario. Supported values are healthy, database_failure, checkout_unavailable insufficient_evidence and slow_response. Call POST /demo/checkout to produce a checkout event. POST /investigations with service checkout and a problem description records the observed health and logs. Reopen it using GET /investigations/{id}, or list records with GET /investigations.
 
 The demo uses an in-memory, process-local scenario state. A reload clears it. Run a single process. Health status and failures are simulated. Investigation records use the configured database.
 
 ## Verification and limitations
 
-Four pytest checks passed with SQLite in the development environment, including persistence and validation. Alembic upgrade was verified using SQLite. PostgreSQL, Docker and installation on the target Mac remain unverified. The slow-response scenario and agent-driven tool selection are not implemented. Investigations collect evidence synchronously and do not generate reports in this phase.
+Five pytest checks passed with SQLite in the development environment, including persistence and validation. Alembic upgrade was verified using SQLite. PostgreSQL, Docker and installation on the target Mac remain unverified. The slow-response scenario emits a simulated warning without actually delaying the response. Agent-driven tool selection is not implemented. Investigations collect evidence synchronously and do not generate reports in this phase.
