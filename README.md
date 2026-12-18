@@ -4,7 +4,7 @@ A local incident investigation application for software engineers. TracePilot ga
 
 ## Status
 
-V1 Phase 1 is locally verified on macOS with PostgreSQL. Phase 2 implements a bounded Gemini tool loop and report persistence; live provider verification is pending. The React dashboard and evaluation workflow are planned for Phase 3. All incidents and service data are simulated.
+V1 Phase 1 is locally verified on macOS with PostgreSQL. Phase 2 is locally verified with Gemini 3.1 Flash-Lite, model-generated reports, a deterministic insufficient-evidence safeguard and PostgreSQL persistence. The 20-test offline suite passes; report quality still requires human review. The React dashboard and evaluation workflow are planned for Phase 3. All incidents and service data are simulated.
 
 ## Run locally
 

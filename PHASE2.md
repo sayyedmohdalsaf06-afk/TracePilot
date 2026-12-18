@@ -32,7 +32,7 @@ alembic upgrade head
 python -m pytest -q
 ```
 
-Set `GEMINI_API_KEY` privately in the server terminal, and set `GEMINI_MODEL` to the exact model ID available to your account. Do not commit credentials. Start `uvicorn tracepilot.main:app --reload` on localhost. Open `http://127.0.0.1:8000/docs`. To use Phase 1 without configured Gemini, omit mode or use collect.
+Set `GEMINI_API_KEY` privately in the server terminal, and set `GEMINI_MODEL=gemini-3.1-flash-lite` (the verified baseline) or an explicitly verified compatible model. Do not commit credentials. Start `uvicorn tracepilot.main:app --reload` on localhost. Open `http://127.0.0.1:8000/docs`. To use Phase 1 without configured Gemini, omit mode or use collect.
 
 ## API contract
 
@@ -48,10 +48,21 @@ Use DemoShop at `http://127.0.0.1:8000/demo/docs` to activate a scenario and cal
 
 - Offline: 20 tests passed, including scripted tool selection, inconclusive evidence, invalid arguments, budget enforcement, failed checks, provider failure and report persistence. The actual SDK data types were exercised with a mocked response; no API requests were made.
 - SQLite migration from 0001 to 0002 preserved an existing investigation and matched ORM metadata.
-- Phase 1 PostgreSQL integration passed on the target Mac. Phase 2 PostgreSQL migration and live Gemini agent calls still require target-machine verification. Basic Gemini 3.8 Flash text generation succeeded; the first tool-calling request returned a provider 504 deadline error. The timeout was raised from 30 to 60 seconds and low thinking configured; the live retest is pending. Dependency deprecation warnings remain.
+- Phase 2 migration 0002 and report persistence verified on the target macOS machine with PostgreSQL 16; 20 tests passed there with one dependency deprecation warning.
 - Live acceptance: database failure should cite observed connectivity or log evidence; insufficient evidence should result in inconclusive without a guessed cause. Capture actual model, results and timings for subsequent evaluation, not production performance claims.
 
 
 ## Live verification and follow-up
 
-On 19 December 2026, migration 0002 and agent persistence were verified with PostgreSQL on the target Mac. Gemini 3.8 Flash experienced a deadline error and a separate invalid follow-up request; the latter was not reproduced with its full upstream error detail. Gemini 3.1 Flash-Lite completed a direct database-failure test in 2.940 s (2 model calls, 1,409 input and 219 candidate output tokens) and an API investigation in 2.746 s (2 calls, 1,395 input and 180 candidate output tokens), with its report confirmed in PostgreSQL. These individual runs are not benchmarks. The model correctly identified observed database unreachability but overstated certainty, and the direct run extrapolated a single log entry. Prompt incident-v2 explicitly requires uncertainty and precise evidence descriptions. A live insufficient-evidence run previously failed report validation; the new backend safeguard distinguishes this expected condition from an execution failure. Live retesting of the new prompt and safeguard is pending.
+On 19 December 2026, migration 0002 and agent persistence were verified with PostgreSQL on the target Mac. Gemini 3.8 Flash experienced a deadline error and a separate invalid follow-up request; the latter was not reproduced with its full upstream error detail. Gemini 3.1 Flash-Lite completed a direct database-failure test in 2.940 s (2 model calls, 1,409 input and 219 candidate output tokens) and an API investigation in 2.746 s (2 calls, 1,395 input and 180 candidate output tokens), with its report confirmed in PostgreSQL. These individual runs are not benchmarks. The model correctly identified observed database unreachability but overstated certainty, and the direct run extrapolated a single log entry. Prompt incident-v2 explicitly requires uncertainty and precise evidence descriptions. A live insufficient-evidence run previously failed report validation; the new backend safeguard distinguishes this expected condition from an execution failure. The new safeguard and revised prompt were then verified live. The missing-evidence run returned inconclusive with null cause, low confidence, three evidence references and no error. The database-failure regression completed with a model report acknowledging that the underlying reason for database unreachability remained unknown. The regression also claimed empty logs were consistent with a failure preventing transaction logging; that inference is unsupported by the observed evidence and remains a quality issue for Phase 3.
+
+## Phase 2 acceptance summary — 19 December 2026
+
+| Scenario and version | Outcome | Report origin | Model calls | Input tokens | Candidate output tokens | Duration |
+|---|---|---|---:|---:|---:|---:|
+| Database failure, incident-v1, API | Completed | Model | 2 | 1395 | 180 | 2746 ms |
+| Insufficient evidence, incident-v1, API | Failed report validation | None | 2 | 1384 | 214 | 2306 ms |
+| Insufficient evidence, incident-v2, API | Inconclusive | Backend safeguard | 1 | 620 | 41 | 1412 ms |
+| Database failure, incident-v2, API | Completed | Model | 2 | 1488 | 211 | 2502 ms |
+
+All four rows are individual observed local runs with Gemini 3.1 Flash-Lite. They are development checks, not a held-out benchmark or evidence of production performance. The successful incident-v1 API report was directly queried in PostgreSQL. The incident-v2 examples verified the API response; the regression had an empty log result. Phase 2 core workflow accepted. Phase 3 must add dashboard, review and repeatable evaluation of supported claims, uncertainty, scenario coverage and performance. The application is not ready for production incident response.

@@ -1,6 +1,6 @@
 # Verification, validation and evaluation plan
 
-**Status:** Planned. No tests or benchmark results have been run.
+**Status:** Phase 1 and Phase 2 core checks completed; Phase 3 UI and repeatable evaluation planned. No benchmark claims yet.
 
 ## Acceptance and integration checks
 
@@ -31,6 +31,6 @@ Report counts and denominators for relevant-evidence collection, human-reviewed 
 
 Record baseline; inspect failed development cases; change one instruction or tool; rerun matched cases; inspect regressions; freeze the chosen version and evaluate held-out cases. Report unchanged or worse results too. Demonstration incidents are simulated and never represent production performance.
 
-## Milestone 1 verification
+## Phase 1 and Phase 2 verification
 
-The DemoShop tests cover healthy checkout, activating database_failure, HTTP 503, health evidence, generated log, reset, invalid scenario and invalid log limit. Two test functions passed when invoked directly in the development environment; pytest was unavailable there. Live Gemini, PostgreSQL, the dashboard and target Mac have not been tested. Later scenarios and T03–T10 remain planned.
+The offline suite contains 20 passing tests, including scenario simulation, request validation, read-only tool dispatch, rejected inputs, execution limits, provider errors, evidence reference validation, report persistence and the insufficient-evidence safeguard. Phase 1 PostgreSQL storage and Phase 2 migration and report storage were verified on the target Mac. Live model-generated database-failure and backend-generated inconclusive reports were observed using Gemini 3.1 Flash-Lite; the model diagnosis still contained an unsupported inference about empty logs. See [Phase 1](../PHASE1.md) and [Phase 2](../PHASE2.md) for actual results. UI, feedback, repeated live evaluation of the remaining scenarios, held-out cases and restart recovery checks remain open. Do not treat offline scripted outputs or the development acceptance runs as measures of general model accuracy.

@@ -34,7 +34,7 @@ Feedback and hosted demo are desirable after the core journey works. A hosted de
 
 ## Open decisions
 
-Final Gemini model, LangGraph adoption, exact demo scenarios, future source integration, hosting budget and schedule. The owner decides the project timeline.
+Future source integration, hosting budget and schedule. Gemini 3.1 Flash-Lite is the verified V1 baseline; the bounded Python loop is retained. The owner decides the project timeline.
 
 ## Learning milestones
 
@@ -42,8 +42,8 @@ Explain the problem and stakeholders; map requirements to tests; draw the archit
 
 ## Initial delivery
 
-1. Journey and four V1 scenarios selected. Remaining scenarios are planned.
+1. Five local scenarios implemented (including simulated slow-response warning).
 2. Requirements and acceptance mapping updated; owner review welcome.
-3. Python tool loop selected provisionally; Gemini model remains configurable pending account validation.
+3. Python tool loop selected and verified with Gemini 3.1 Flash-Lite; model remains configurable.
 4. Milestones ordered by dependency as above.
-5. Phase 1 completed and PostgreSQL verified on the target Mac. Phase 2 implementation and offline tests are complete; live Gemini verification is pending. Phase 3 dashboard and evaluation remain planned.
+5. Phase 1 completed; Phase 2 core workflow verified locally with PostgreSQL, 20 automated tests, a model-generated diagnosis and a backend-generated inconclusive report. See [Phase 2 verification](../PHASE2.md) for measured results and limitations. Phase 3 dashboard and repeatable evaluation remain next.
