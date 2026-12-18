@@ -46,4 +46,4 @@ Explain the problem and stakeholders; map requirements to tests; draw the archit
 2. Requirements and acceptance mapping updated; owner review welcome.
 3. Python tool loop selected provisionally; Gemini model remains configurable pending account validation.
 4. Milestones ordered by dependency as above.
-5. Milestone 1 started with a local in-memory DemoShop and two tests. Dashboard, agent and database remain future work.
+5. Phase 1 completed and PostgreSQL verified on the target Mac. Phase 2 implementation and offline tests are complete; live Gemini verification is pending. Phase 3 dashboard and evaluation remain planned.

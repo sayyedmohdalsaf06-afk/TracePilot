@@ -1,32 +1,37 @@
 # TracePilot
 
-> Draft planning documents for an AI-assisted software incident investigation application.
+A local incident investigation application for software engineers. TracePilot gathers service health and log evidence from a fictional checkout service and can use Gemini to select permitted checks and produce a human-reviewable report.
 
-TracePilot is a proposed web application that helps developers inspect service health and logs, collect evidence and review a Gemini-generated incident report. V1 will use a controlled DemoShop environment and read-only investigation tools.
+## Status
 
-**Status:** planning drafts and first DemoShop milestone. The agent, dashboard, PostgreSQL integration and other incident scenarios are not yet implemented.
+V1 Phase 1 is locally verified on macOS with PostgreSQL. Phase 2 implements a bounded Gemini tool loop and report persistence; live provider verification is pending. The React dashboard and evaluation workflow are planned for Phase 3. All incidents and service data are simulated.
 
-## Project documentation
+## Run locally
+
+Requires Python, Docker Desktop (for PostgreSQL), and a Gemini API key only for agent mode.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+docker compose up -d
+export DATABASE_URL="postgresql+psycopg://tracepilot:local-only@localhost:5433/tracepilot"
+alembic upgrade head
+python -m pytest -q
+uvicorn tracepilot.main:app --reload
+```
+
+- [TracePilot API](http://127.0.0.1:8000/docs)
+- [DemoShop API](http://127.0.0.1:8000/demo/docs)
+
+Select a simulated scenario in DemoShop, call checkout, and create an investigation in TracePilot. The default collection mode needs no provider. For agent mode, see [Phase 2 setup and contract](PHASE2.md). Run locally in a single process. Never send real customer data or credentials to the demo.
+
+## Documentation
 
 - [Project brief and feasibility](docs/PROJECT_BRIEF.md)
 - [Product and software requirements](docs/REQUIREMENTS.md)
 - [Architecture, data and API design](docs/ARCHITECTURE.md)
 - [Test and evaluation plan](docs/TEST_PLAN.md)
 - [Roadmap, backlog and risks](docs/ROADMAP.md)
-
-These documents are drafts and will evolve during development. V2 proposes one connection to an application the owner controls. Later versions explore team workflows and other integrations.
-
-## Run the first DemoShop milestone
-
-From the repository root with Python 3.10 or later:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements-dev.txt
-python -m uvicorn demoshop.main:app --reload
-```
-
-Open http://127.0.0.1:8000/docs to exercise the API. Select `database_failure` with POST /demo/scenario, call POST /checkout, then inspect GET /health and GET /logs. Reset with scenario `healthy`. All data and failures are simulated; state is in memory and resets on restart. Use a single local process for this milestone.
-
-Run `python -m pytest -q` after installing dependencies. The two test functions passed when invoked directly in the development environment. Pytest itself, Gemini, PostgreSQL and the target Mac were not verified there.
+- [Phase 1 verification](PHASE1.md)
+- [Phase 2 design and verification](PHASE2.md)

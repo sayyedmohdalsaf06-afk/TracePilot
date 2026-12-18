@@ -1,19 +1,15 @@
-# Phase 1 — Evidence collection
+# Phase 1 — Evidence collection (verified)
 
-TracePilot provides a local demonstration of incident evidence collection. The system includes a simulated checkout service, an investigation API and persistent investigation records.
-
-## Local setup
-
-Start PostgreSQL with `docker compose up -d`. Create a Python virtual environment and install `requirements-dev.txt`. Set `DATABASE_URL=postgresql+psycopg://tracepilot:local-only@localhost:5433/tracepilot`. Run `alembic upgrade head` followed by `uvicorn tracepilot.main:app --reload`. Open `http://127.0.0.1:8000/docs`.
-
-For local experimentation without PostgreSQL, omit DATABASE_URL and run the migration against the default SQLite database.
+The local foundation includes a simulated checkout service, a FastAPI investigation API, and persistent investigation records.
 
 ## Workflow
 
-Set a scenario through POST /demo/demo/scenario. Supported values are healthy, database_failure, checkout_unavailable insufficient_evidence and slow_response. Call POST /demo/checkout to produce a checkout event. POST /investigations with service checkout and a problem description records the observed health and logs. Reopen it using GET /investigations/{id}, or list records with GET /investigations.
+Set a scenario with POST /demo/demo/scenario. Supported values are healthy, database_failure, checkout_unavailable, insufficient_evidence and slow_response. Call POST /demo/checkout to produce a checkout event. POST /investigations with service checkout and a problem description records health and logs. Reopen via GET /investigations/{id} or list via GET /investigations.
 
-The demo uses an in-memory, process-local scenario state. A reload clears it. Run a single process. Health status and failures are simulated. Investigation records use the configured database.
+The demo uses process-local state and resets on reload; use a single process. Health and failures are simulated. Slow response emits a synthetic warning rather than inserting an actual delay. The investigation records use the configured database.
 
-## Verification and limitations
+## Verification
 
-Five pytest checks passed with SQLite in the development environment, including persistence and validation. Alembic upgrade was verified using SQLite. PostgreSQL, Docker and installation on the target Mac remain unverified. The slow-response scenario emits a simulated warning without actually delaying the response. Agent-driven tool selection is not implemented. Investigations collect evidence synchronously and do not generate reports in this phase.
+On 19 December 2026, the target M2 Mac ran Python 3.13.7, Docker and PostgreSQL 16. Alembic created all three Phase 1 tables; five tests passed (one dependency deprecation warning). In a live local database-failure scenario, checkout returned 503, the investigation collected health reporting database unreachable and a log reporting a database connection timeout. Direct SQL queries confirmed one investigation and two completed steps in PostgreSQL.
+
+Phase 1 uses predefined evidence checks. See [Phase 2](PHASE2.md) for agent-directed investigation. Local setup is in the [README](README.md).
