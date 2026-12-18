@@ -1,0 +1,93 @@
+# Proposed architecture and design
+
+**Status:** Draft. Diagrams and endpoints describe a proposed design, not implemented behavior.
+
+## Components
+
+```mermaid
+flowchart TD
+    U[Developer] --> F[React dashboard]
+    F --> A[FastAPI backend]
+    A --> G[Gemini agent]
+    G --> T[Read-only tool dispatcher]
+    T --> D[DemoShop data]
+    T --> G
+    G --> A
+    A --> P[(PostgreSQL)]
+```
+
+DemoShop produces controlled health and log data. The backend exposes only explicitly allowed tools, validates arguments, records results and enforces bounded execution. Gemini can request checks and compose a report. The user sees recorded tool outputs and reviews the report.
+
+## Sequence for a database failure
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant UI as Dashboard
+    participant API as Backend
+    participant AI as Gemini
+    participant Demo as DemoShop
+    User->>UI: Start investigation
+    UI->>API: Submit service and problem
+    API->>AI: Provide problem and allowed tools
+    AI->>API: Request a tool
+    API->>Demo: Read permitted evidence
+    Demo-->>API: Status or logs
+    API->>AI: Return tool result
+    AI-->>API: Report or request another tool
+    API-->>UI: Status, evidence and report
+```
+
+A failed check remains a failed check. If evidence is insufficient, the report is inconclusive. Model calls and tools need timeouts and bounded iterations.
+
+## Investigation state
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending
+    Pending --> Running
+    Running --> Completed
+    Running --> Inconclusive
+    Running --> Failed
+```
+
+Completed means a report was produced, not that its diagnosis was verified. Define cancellation and interruption recovery during implementation.
+
+## Proposed data relationships
+
+```mermaid
+erDiagram
+    INVESTIGATION ||--o{ TOOL_STEP : records
+    INVESTIGATION ||--o| REPORT : produces
+    INVESTIGATION ||--o{ FEEDBACK : receives
+    SCENARIO ||--o{ INVESTIGATION : informs
+```
+
+Investigation records contain the input, service, status, timestamps, scenario and model/prompt configuration. Tool steps contain tool names, sanitized inputs, results, timestamps and errors. Reports reference supporting steps and include uncertainty. Feedback is separately attributable to a reviewer. Exact retention and schema are open design decisions.
+
+## Proposed API
+
+| Method and route | Purpose |
+|---|---|
+| GET /services | View demo service health |
+| POST /demo/scenarios | Activate a controlled scenario |
+| POST /investigations | Start an investigation |
+| GET /investigations/{id} | View status, evidence and report |
+| GET /investigations | List prior investigations |
+| POST /investigations/{id}/feedback | Save a human review |
+
+Specify request shapes, status codes and reset semantics when implementation is designed.
+
+## Stack and decisions
+
+React, TypeScript, Vite and Tailwind for the UI. Python, FastAPI, Pydantic, PostgreSQL, SQLAlchemy and Alembic for backend and data. Gemini using the Google Gen AI SDK. Docker Compose and pytest for local setup and tests.
+
+The team will first learn a minimal Python tool loop and then decide if LangGraph improves clarity. Avoid duplicating the whole implementation. The provider and model ID must be configurable and recorded.
+
+## UI screens
+
+Dashboard and scenario selector; new investigation; live or refreshed tool timeline; report with evidence; history and optional feedback. Clearly label demo data and show loading, empty and error states.
+
+## Future integration boundary
+
+V2 can introduce a source adapter for one authorized test application. Real connections require authentication, securely stored credentials, access boundaries and explicit rules about data sent to the model. They are not present in V1.
