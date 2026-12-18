@@ -30,3 +30,7 @@ Report counts and denominators for relevant-evidence collection, human-reviewed 
 ## Improvement experiment
 
 Record baseline; inspect failed development cases; change one instruction or tool; rerun matched cases; inspect regressions; freeze the chosen version and evaluate held-out cases. Report unchanged or worse results too. Demonstration incidents are simulated and never represent production performance.
+
+## Milestone 1 verification
+
+The DemoShop tests cover healthy checkout, activating database_failure, HTTP 503, health evidence, generated log, reset, invalid scenario and invalid log limit. Two test functions passed when invoked directly in the development environment; pytest was unavailable there. Live Gemini, PostgreSQL, the dashboard and target Mac have not been tested. Later scenarios and T03–T10 remain planned.
