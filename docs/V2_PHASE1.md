@@ -4,6 +4,12 @@ TracePilot can collect a read-only observation from one local SlotSync instance.
 
 TracePilot records the HTTP status, result category and elapsed time. It does not store the response body. Recent connector events are kept in memory and a snapshot is saved with each investigation. These are TracePilot probe events, not SlotSync application logs. They disappear from the in-memory buffer when TracePilot restarts. Saved investigation evidence remains in the configured database.
 
+## Application log evidence
+
+For the Docker setup, TracePilot reads the most recent 100 lines from the local container `slotsync-app-1` with a five-second timeout. It retains up to 20 matching access records for the exact workshop catalog route. Each retained entry contains the timestamp and HTTP status. Client addresses, query strings, other routes and arbitrary log messages are excluded. A log source failure is recorded without exposing Docker's error output. An empty list means no matching entries were found in the inspected lines, not that no requests occurred.
+
+This collector requires the Docker CLI, access to the Docker daemon and the default container name. A direct backend process or a differently named container is not supported by the log collector. The endpoint check can still run, and the investigation is marked partial if logs cannot be collected.
+
 ## Local setup
 
 1. Start SlotSync locally using its README. Its Docker setup exposes port 3000. Its direct backend setup uses port 8123.
@@ -17,6 +23,6 @@ Only local HTTP origins are accepted. The connector sends no credentials, follow
 
 ## Scope and verification
 
-This is evidence collection only. SlotSync logs, access-controlled integration, generated reports, repeated live testing and deployment are future work. A status of `responding` checks the HTTP status and JSON content type, not the response body or all application operations. A `partial` run records an unreachable service, a timeout or an unexpected response.
+This is evidence collection only. Access-controlled integration, generated reports, broader application logs, repeated live testing and deployment are future work. A status of `responding` checks the HTTP status and JSON content type, not the response body or all application operations. A `partial` run records an unreachable service, a timeout, an unexpected response or unavailable application logs.
 
-Tests cover local origin validation, successful and unreachable probes, non-JSON responses and persistence. A local HTTP server was used to exercise a successful request and a stopped service. Testing against an actual running SlotSync instance on the target Mac remains pending.
+Tests cover local origin validation, successful and unreachable probes, non-JSON responses and persistence. A local HTTP server was used to exercise a successful request and a stopped service. On the target Mac, the endpoint returned HTTP 200, became unreachable when the container stopped, and responded again after restart. The saved investigation remained visible after refresh. The Docker application log collector requires target Mac verification.

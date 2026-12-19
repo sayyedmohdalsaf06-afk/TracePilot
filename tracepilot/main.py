@@ -135,12 +135,14 @@ def collect_slotsync(body: SlotSyncRequest):
     except ValueError:
         raise HTTPException(503, "Invalid SlotSync connection configuration") from None
     events = slotsync.recent_probe_events()
+    app_events = slotsync.application_events()
     with Session.begin() as db:
         item = Investigation(service="slotsync", problem=body.problem.strip(),
-                             status="collected" if observation["status"] == "responding" else "partial")
+                             status="collected" if observation["status"] == "responding" and app_events["status"] == "collected" else "partial")
         item.steps = [
             Step(tool="slotsync_workshop_probe", status="completed", result=observation),
             Step(tool="slotsync_probe_events", status="completed", result=events),
+            Step(tool="slotsync_application_logs", status="completed" if app_events["status"] == "collected" else "failed", result=app_events),
         ]
         db.add(item)
         db.flush()

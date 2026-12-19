@@ -93,7 +93,7 @@ function NewRun({
               <option value="slotsync">SlotSync local connection</option>
             </select>
           </label>
-          {source === "slotsync" && <small>Collects the workshop endpoint status and TracePilot probe events. No application logs or report are generated.</small>}
+          {source === "slotsync" && <small>Collects the workshop endpoint status, probe events and filtered local application access logs. No report is generated.</small>}
           {source === "demo" && <><label>
             DemoShop scenario
             <select

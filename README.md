@@ -57,7 +57,11 @@ In a [live development benchmark](docs/RELEASE.md#live-benchmark), all five simu
 
 See [release checks and limitations](docs/RELEASE.md) for live evaluation, screenshots and deployment.
 
-## SlotSync connection\n\nV2 Phase 1 adds a local, read-only workshop endpoint check and probe history. Follow the [connection guide](docs/V2_PHASE1.md). Testing against the target SlotSync instance remains pending.\n\n## Documentation
+## SlotSync connection
+
+V2 Phase 1 adds a local workshop endpoint check, probe history and filtered Docker access records. Follow the [connection guide](docs/V2_PHASE1.md). Application log collection still needs verification on the target Mac.
+
+## Documentation
 
 - [Project brief and feasibility](docs/PROJECT_BRIEF.md)
 - [Product and software requirements](docs/REQUIREMENTS.md)
