@@ -14,7 +14,27 @@ A local development run passed 33 Python tests, six frontend tests and both Vite
 | Healthy checkout | One successful checkout | Current success cannot verify an earlier complaint. |
 | Missing evidence | Unknown states and empty logs | No diagnosis is justified. |
 
-The original local Gemini runs used multiple prompts and included timeouts, invalid reports and unsupported historical explanations. The incident-v4 safeguards address the latter in matching scenarios. No live v4 accuracy or latency improvement has been measured.
+The original local Gemini runs used multiple prompts and included timeouts, invalid reports and unsupported historical explanations. The incident-v4 safeguards address the latter in matching scenarios. The following run establishes a development baseline. A speed or accuracy improvement would require a matched comparison.
+
+## Live benchmark
+
+On 19 December 2026, one local pass of `benchmark.py --live` used `gemini-3.1-flash-lite` with prompt `incident-v4` on five simulated cases. Each run completed three read-only checks and cited all three results. All five passed structural checks with no execution failures, validation errors or report retries.
+
+| Case | Report source | Outcome | Duration | Input tokens | Output tokens |
+|---|---|---|---:|---:|---:|
+| Database failure | Gemini | Completed | 2.175 s | 1,757 | 208 |
+| Slow response | Backend safeguard | Inconclusive | 0.772 s | 744 | 41 |
+| Checkout unavailable | Gemini | Completed | 19.104 s | 1,750 | 232 |
+| Healthy checkout | Backend safeguard | Inconclusive | 1.179 s | 744 | 41 |
+| Missing evidence | Backend safeguard | Inconclusive | 0.773 s | 747 | 41 |
+
+The seven model calls recorded 5,742 input and 563 output tokens. Each safeguard case used one model call to select checks. Each Gemini report used two calls. Median investigation duration was 1.179 s and mean duration was 4.801 s. The slowest investigation took 19.104 s. These timings cover the agent loop, excluding browser rendering and database persistence.
+
+### Evidence review
+
+The database case supports a connectivity problem. One timeout was recorded, so its frequency remains unknown. The checkout outage report correctly identified unavailability but overstated the evidence by isolating the fault to the checkout process. A healthy database check cannot distinguish application, routing or infrastructure failures.
+
+All three safeguards withheld an unsupported cause. The healthy sample leaves the earlier complaint unresolved. The slow sample shows that availability checks can pass during a delay. The missing evidence sample keeps both health states unknown. These are development cases with one observation each. The pass count measures structure, and the mixed median includes three backend reports.
 
 ## Reproduce
 

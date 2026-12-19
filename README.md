@@ -53,6 +53,8 @@ Open [TracePilot](http://127.0.0.1:5173). Choose **New investigation** to run a 
 
 Run `python benchmark.py` for the five offline cases. In web, run `npm test` and `npm run build`. To generate a standalone demo with the Python environment active, run `npm run build:sample`, then `python -m http.server 8080 --bind 127.0.0.1 --directory dist`. Open [the sample dashboard](http://127.0.0.1:8080). The two builds replace the same output directory.
 
+In a [live development benchmark](docs/RELEASE.md#live-benchmark), all five simulated cases passed structural checks. Gemini wrote two reports and backend safeguards produced three. Evidence review flagged an overconfident diagnosis.
+
 See [release checks and limitations](docs/RELEASE.md) for live evaluation, screenshots and deployment.
 
 ## Documentation

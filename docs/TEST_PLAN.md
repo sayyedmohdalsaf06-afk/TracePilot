@@ -1,6 +1,6 @@
 # Verification, validation and evaluation plan
 
-**Status:** Phase 1 and Phase 2 core checks completed; Phase 3 UI smoke checks and repeatable scenario checks completed locally. No benchmark claims yet.
+**Status:** Phase 1 and Phase 2 core checks completed; Phase 3 UI smoke checks and repeatable scenario checks completed locally. One [live development pass](RELEASE.md#live-benchmark) is recorded. Repeated and held-out runs remain open.
 
 ## Acceptance and integration checks
 
