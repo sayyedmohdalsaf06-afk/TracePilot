@@ -4,6 +4,8 @@ A local incident investigation application for software engineers. TracePilot ga
 
 ## Try the investigation workflow
 
+[Open the interactive demo](https://tracepilot-checkout-lab.praiseworthypitch512.chatgpt.site) · [Verification runs](https://github.com/sayyedmohdalsaf06-afk/TracePilot/actions)
+
 Open **Orders fail at the final checkout step** in the scripted build. Follow E2 to the database check, compare it with E3, then save a review. The Evaluation page counts reviewer decisions separately from execution failures. Download the JSON record to see exactly what informed the report.
 
 | Mode | Evidence and reports | Review storage |

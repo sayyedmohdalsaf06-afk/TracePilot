@@ -49,7 +49,8 @@ jobs:
             web/dist
             screenshots
   release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'release: TracePilot v1.0.0'
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'release: TracePilot v1.0.0'
     needs: verify
     runs-on: ubuntu-latest
     permissions:
