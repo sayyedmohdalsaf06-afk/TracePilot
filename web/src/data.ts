@@ -9,7 +9,7 @@ export interface Step {
   result: {
     status?: string;
     database?: string;
-    entries?: { message: string }[];
+    entries?: { message?: string; status?: string; timestamp?: string }[];
     error?: string;
   };
 }
@@ -144,7 +144,7 @@ export function runLabel(run: Run) {
   if (
     checks.some((step) =>
       step.result.entries?.some((entry) =>
-        entry.message.includes("latency exceeded"),
+        (entry.message || "").includes("latency exceeded"),
       ),
     )
   )

@@ -38,7 +38,7 @@ function Evidence({ step, active }: { step: Step; active: boolean }) {
     (result.entries
       ? result.entries.length === 0
         ? "No recent entries"
-        : result.entries.map((e) => e.message).join(" · ")
+        : result.entries.map((e) => e.message || [e.timestamp, e.status].filter(Boolean).join(" · ")).join(" · ")
       : [result.status, result.database].filter(Boolean).join(" / "));
   return (
     <details id={"step-" + step.evidence_id} open={active || undefined}>

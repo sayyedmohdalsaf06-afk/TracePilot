@@ -41,6 +41,7 @@ function NewRun({
   created: (r: Run) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [source, setSource] = useState("demo");
   const [scenario, setScenario] = useState("database_failure");
   const [problem, setProblem] = useState(
     "Customers are unable to complete their orders.",
@@ -63,7 +64,9 @@ function NewRun({
           setError("");
           setBusy(true);
           try {
-            created(await startRun(scenario, problem.trim(), mode));
+            created(source === "slotsync"
+              ? await request<Run>("/connections/slotsync/collect", { problem: problem.trim() })
+              : await startRun(scenario, problem.trim(), mode));
           } catch (e) {
             setError((e as Error).message);
             setBusy(false);
@@ -84,6 +87,14 @@ function NewRun({
         </div>
         <fieldset disabled={busy}>
           <label>
+            Evidence source
+            <select value={source} onChange={(e) => setSource(e.target.value)}>
+              <option value="demo">DemoShop simulation</option>
+              <option value="slotsync">SlotSync local connection</option>
+            </select>
+          </label>
+          {source === "slotsync" && <small>Collects the workshop endpoint status and TracePilot probe events. No application logs or report are generated.</small>}
+          {source === "demo" && <><label>
             DemoShop scenario
             <select
               value={scenario}
@@ -102,8 +113,9 @@ function NewRun({
               ? "Resets demo logs and runs one simulated checkout. Saved investigations stay intact."
               : "Uses the current demo state without triggering checkout."}
           </small>
+          </>}
           <label>
-            Checkout issue
+            Issue description
             <textarea
               required
               maxLength={2000}
@@ -111,7 +123,7 @@ function NewRun({
               onChange={(e) => setProblem(e.target.value)}
             />
           </label>
-          <label>
+          {source === "demo" && <><label>
             Mode
             <select value={mode} onChange={(e) => setMode(e.target.value)}>
               <option value="agent">Gemini investigation</option>
@@ -122,7 +134,7 @@ function NewRun({
             {mode === "agent"
               ? "Gemini receives the issue and simulated evidence. Use fictional data only."
               : "Runs local checks without a model request."}
-          </small>
+          </small></>}
         </fieldset>
         {error && <p role="alert">{error}</p>}
         <button className="primary" disabled={busy || !problem.trim()}>

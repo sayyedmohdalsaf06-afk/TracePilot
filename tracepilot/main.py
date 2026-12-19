@@ -12,6 +12,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship,
 from demoshop.main import app as demo_app, health, logs
 from tracepilot.agent import MAX_MODEL_CALLS, MAX_TOOL_CALLS, PROMPT_VERSION, ProviderFailure, investigate
 from tracepilot.gemini import make_provider
+from tracepilot import slotsync
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite:///./tracepilot.db")
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {})
@@ -115,6 +116,32 @@ def create_agent_investigation(body: CreateInvestigation):
         for step in run.steps:
             item.steps.append(Step(tool=step.tool, status=step.status, result=step.result,
                                    arguments=step.arguments, duration_ms=step.duration_ms))
+        db.add(item)
+        db.flush()
+        return serialize(item)
+
+
+class SlotSyncRequest(BaseModel):
+    problem: str = Field(min_length=1, max_length=2000)
+
+
+@app.post("/connections/slotsync/collect", status_code=201)
+def collect_slotsync(body: SlotSyncRequest):
+    """Collect and save local SlotSync observations without an agent request."""
+    if not body.problem.strip():
+        raise HTTPException(422, "Problem must not be blank")
+    try:
+        observation = slotsync.check()
+    except ValueError:
+        raise HTTPException(503, "Invalid SlotSync connection configuration") from None
+    events = slotsync.recent_probe_events()
+    with Session.begin() as db:
+        item = Investigation(service="slotsync", problem=body.problem.strip(),
+                             status="collected" if observation["status"] == "responding" else "partial")
+        item.steps = [
+            Step(tool="slotsync_workshop_probe", status="completed", result=observation),
+            Step(tool="slotsync_probe_events", status="completed", result=events),
+        ]
         db.add(item)
         db.flush()
         return serialize(item)
