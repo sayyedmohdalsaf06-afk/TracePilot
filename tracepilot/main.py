@@ -13,6 +13,7 @@ from demoshop.main import app as demo_app, health, logs
 from tracepilot.agent import MAX_MODEL_CALLS, MAX_TOOL_CALLS, PROMPT_VERSION, ProviderFailure, investigate
 from tracepilot.gemini import make_provider
 from tracepilot import slotsync
+from tracepilot.slotsync_report import PROMPT_VERSION as SLOTSYNC_PROMPT, generate, make_slotsync_provider
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite:///./tracepilot.db")
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {})
@@ -123,6 +124,7 @@ def create_agent_investigation(body: CreateInvestigation):
 
 class SlotSyncRequest(BaseModel):
     problem: str = Field(min_length=1, max_length=2000)
+    mode: Literal["collect", "agent"] = "collect"
 
 
 @app.post("/connections/slotsync/collect", status_code=201)
@@ -136,14 +138,40 @@ def collect_slotsync(body: SlotSyncRequest):
         raise HTTPException(503, "Invalid SlotSync connection configuration") from None
     events = slotsync.recent_probe_events()
     app_events = slotsync.application_events()
+    steps = [
+        {"tool": "slotsync_workshop_probe", "status": "completed", "result": observation},
+        {"tool": "slotsync_probe_events", "status": "completed", "result": events},
+        {"tool": "slotsync_application_logs",
+         "status": "completed" if app_events["status"] == "collected" else "failed",
+         "result": app_events},
+    ]
+    status = "collected" if observation["status"] == "responding" and app_events["status"] == "collected" else "partial"
+    report = metadata = None
+    if body.mode == "agent":
+        try:
+            provider = make_slotsync_provider(body.problem.strip(), steps)
+        except ProviderFailure as exc:
+            status = "failed"
+            metadata = {"provider": "gemini", "model": os.environ.get("GEMINI_MODEL", ""),
+                        "prompt_version": SLOTSYNC_PROMPT, "error": str(exc), "model_calls": 0,
+                        "duration_ms": None, "input_tokens": None, "output_tokens": None,
+                        "report_origin": None}
+        else:
+            try:
+                result = generate(provider, steps)
+            finally:
+                provider.close()
+            report = result.report
+            status = "inconclusive" if report else "failed"
+            metadata = {"provider": "gemini", "model": provider.model, "prompt_version": SLOTSYNC_PROMPT,
+                        "model_calls": result.model_calls, "input_tokens": result.input_tokens,
+                        "output_tokens": result.output_tokens, "duration_ms": result.duration_ms,
+                        "error": result.error,
+                        "report_origin": "backend_with_model_suggestions" if report else None}
     with Session.begin() as db:
-        item = Investigation(service="slotsync", problem=body.problem.strip(),
-                             status="collected" if observation["status"] == "responding" and app_events["status"] == "collected" else "partial")
-        item.steps = [
-            Step(tool="slotsync_workshop_probe", status="completed", result=observation),
-            Step(tool="slotsync_probe_events", status="completed", result=events),
-            Step(tool="slotsync_application_logs", status="completed" if app_events["status"] == "collected" else "failed", result=app_events),
-        ]
+        item = Investigation(service="slotsync", problem=body.problem.strip(), status=status,
+                             report=report, agent_metadata=metadata)
+        item.steps = [Step(tool=step["tool"], status=step["status"], result=step["result"]) for step in steps]
         db.add(item)
         db.flush()
         return serialize(item)

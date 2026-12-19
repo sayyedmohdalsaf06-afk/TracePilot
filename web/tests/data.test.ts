@@ -82,3 +82,12 @@ test("scripted cases do not contribute latency samples", () => {
     null,
   );
 });
+
+test("SlotSync history identifies the current probe result", () => {
+  const run = {
+    service: "slotsync",
+    status: "inconclusive",
+    steps: [{ tool: "slotsync_workshop_probe", status: "completed", result: { status: "unreachable" } }],
+  } as Run;
+  assert.equal(runLabel(run), "SlotSync unreachable");
+});

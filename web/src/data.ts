@@ -139,6 +139,12 @@ export function runLabel(run: Run) {
   const checks = run.steps.filter((step) => step.status === "completed");
   if (checks.some((step) => step.result.database === "unreachable"))
     return "Database unreachable";
+  if (run.service === "slotsync") {
+    const probe = checks.find((step) => step.tool === "slotsync_workshop_probe");
+    if (probe?.result.status === "unreachable") return "SlotSync unreachable";
+    if (probe?.result.status === "responding") return "SlotSync responding";
+    if (probe?.result.status) return readable(probe.result.status);
+  }
   if (checks.some((step) => step.result.status === "unavailable"))
     return "Checkout unavailable";
   if (

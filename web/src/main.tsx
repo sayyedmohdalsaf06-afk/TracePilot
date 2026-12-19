@@ -65,7 +65,7 @@ function NewRun({
           setBusy(true);
           try {
             created(source === "slotsync"
-              ? await request<Run>("/connections/slotsync/collect", { problem: problem.trim() })
+              ? await request<Run>("/connections/slotsync/collect", { problem: problem.trim(), mode })
               : await startRun(scenario, problem.trim(), mode));
           } catch (e) {
             setError((e as Error).message);
@@ -88,12 +88,18 @@ function NewRun({
         <fieldset disabled={busy}>
           <label>
             Evidence source
-            <select value={source} onChange={(e) => setSource(e.target.value)}>
+            <select value={source} onChange={(e) => {
+                const selected = e.target.value;
+                setSource(selected);
+                setProblem(selected === "slotsync"
+                  ? "Check whether the SlotSync workshop catalog is responding."
+                  : "Customers are unable to complete their orders.");
+              }}>
               <option value="demo">DemoShop simulation</option>
               <option value="slotsync">SlotSync local connection</option>
             </select>
           </label>
-          {source === "slotsync" && <small>Collects the workshop endpoint status, probe events and filtered local application access logs. No report is generated.</small>}
+          {source === "slotsync" && <small>Collects the workshop endpoint status, probe events and filtered application access logs.</small>}
           {source === "demo" && <><label>
             DemoShop scenario
             <select
@@ -123,7 +129,7 @@ function NewRun({
               onChange={(e) => setProblem(e.target.value)}
             />
           </label>
-          {source === "demo" && <><label>
+          <label>
             Mode
             <select value={mode} onChange={(e) => setMode(e.target.value)}>
               <option value="agent">Gemini investigation</option>
@@ -132,9 +138,11 @@ function NewRun({
           </label>
           <small>
             {mode === "agent"
-              ? "Gemini receives the issue and simulated evidence. Use fictional data only."
+              ? source === "slotsync"
+                ? "Gemini receives your issue and filtered SlotSync evidence. Use fictional data only."
+                : "Gemini receives the issue and simulated evidence. Use fictional data only."
               : "Runs local checks without a model request."}
-          </small></>}
+          </small>
         </fieldset>
         {error && <p role="alert">{error}</p>}
         <button className="primary" disabled={busy || !problem.trim()}>

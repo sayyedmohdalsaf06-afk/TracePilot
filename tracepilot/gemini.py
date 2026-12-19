@@ -95,11 +95,16 @@ class GeminiProvider:
         self.client.close()
 
 
-def make_provider(service: str, problem: str):
+def provider_settings():
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     model = os.environ.get("GEMINI_MODEL", "").strip()
     if not key or not model:
         raise ProviderFailure("gemini_not_configured")
+    return key, model
+
+
+def make_provider(service: str, problem: str):
+    key, model = provider_settings()
     try:
         return GeminiProvider(key, model, service, problem)
     except Exception:
