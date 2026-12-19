@@ -61,6 +61,10 @@ See [release checks and limitations](docs/RELEASE.md) for live evaluation, scree
 
 The local SlotSync connection collects a workshop endpoint check, probe history and filtered Docker access records. Gemini can suggest follow-up checks for a saved evidence snapshot. Follow the [connection guide](docs/V2_PHASE1.md) and [investigation guide](docs/V2_PHASE2.md). The local report, review and export were exercised with Gemini on the target Mac.
 
+## Feedback and comparison
+
+Review SlotSync investigations, propose guidance from revision notes, and compare it against the original instructions on prepared development and reserved cases. A person decides whether to activate guidance. The public demonstration simulates this workflow without provider calls. See the [evaluation guide](docs/EVALUATION.md) and [demo guide](docs/DEMO.md).
+
 ## Documentation
 
 - [Project brief and feasibility](docs/PROJECT_BRIEF.md)

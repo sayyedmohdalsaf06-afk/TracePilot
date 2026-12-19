@@ -56,3 +56,10 @@ A local SlotSync workshop endpoint connector and saved probe events are implemen
 ## V2 Phase 2 progress
 
 The SlotSync report and review workflow is implemented and tested with a scripted provider. Live Gemini runs for responding and unreachable SlotSync, a dashboard review and JSON export were verified on the target Mac. See [V2 Phase 2](V2_PHASE2.md).
+
+
+## Portfolio workflow
+
+The local SlotSync workflow includes human feedback, proposed guidance, matched comparisons on small prepared development and reserved sets, and explicit activation or reset. Review notes and comparison outputs can be inspected and exported. The public example simulates this workflow.
+
+Possible future work includes broader integrations, accounts and access controls, retrieval of operational runbooks, larger independently reviewed evaluations, alerts and remediation proposals. These are not implemented by the portfolio workflow.

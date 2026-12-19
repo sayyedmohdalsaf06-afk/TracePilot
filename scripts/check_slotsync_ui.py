@@ -21,6 +21,7 @@ def route_request(route):
  request=route.request
  path=request.url.split('/api',1)[-1]
  if path=="/investigations": data=runs
+ elif path=="/improvements": data={"feedback": [], "proposals": [], "comparisons": []}
  elif path=="/demo/health": data={"status":"healthy","database":"healthy"}
  elif path=="/connections/slotsync/collect":
   req=request.post_data_json

@@ -153,7 +153,7 @@ export function Report({
       <div className="intro">
         <div className="row">
           <Badge status={run.status} />
-          <span className="mono">#{run.id.slice(0, 8)}</span>
+          <span className="mono">#{run.id.slice(0, 8)} · {run.service === "slotsync" ? "SlotSync" : "DemoShop"}</span>
           <button
             className="icon push"
             aria-label="Download investigation JSON"

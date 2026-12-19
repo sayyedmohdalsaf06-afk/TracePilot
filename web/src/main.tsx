@@ -32,6 +32,7 @@ import {
   type Run,
 } from "./data";
 import { Badge, Report } from "./Report";
+import { Improvement } from "./Improvement";
 
 function NewRun({
   close,
@@ -41,11 +42,9 @@ function NewRun({
   created: (r: Run) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [source, setSource] = useState("demo");
+  const [source, setSource] = useState("");
   const [scenario, setScenario] = useState("database_failure");
-  const [problem, setProblem] = useState(
-    "Customers are unable to complete their orders.",
-  );
+  const [problem, setProblem] = useState("");
   const [mode, setMode] = useState("agent");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -88,13 +87,20 @@ function NewRun({
         <fieldset disabled={busy}>
           <label>
             Evidence source
-            <select value={source} onChange={(e) => {
+            <select required value={source} onChange={(e) => {
                 const selected = e.target.value;
                 setSource(selected);
-                setProblem(selected === "slotsync"
-                  ? "Check whether the SlotSync workshop catalog is responding."
-                  : "Customers are unable to complete their orders.");
+                setProblem((previous) => {
+                  const defaults = ["", "Check whether the SlotSync workshop catalog is responding.",
+                    "Customers are unable to complete their orders."];
+                  return defaults.includes(previous)
+                    ? selected === "slotsync"
+                      ? "Check whether the SlotSync workshop catalog is responding."
+                      : "Customers are unable to complete their orders."
+                    : previous;
+                });
               }}>
+              <option value="" disabled>Select a source</option>
               <option value="demo">DemoShop simulation</option>
               <option value="slotsync">SlotSync local connection</option>
             </select>
@@ -145,7 +151,7 @@ function NewRun({
           </small>
         </fieldset>
         {error && <p role="alert">{error}</p>}
-        <button className="primary" disabled={busy || !problem.trim()}>
+        <button className="primary" disabled={busy || !source || !problem.trim()}>
           {busy ? "Investigating…" : "Run investigation"}
           <ArrowRight />
         </button>
@@ -158,7 +164,8 @@ function Evaluation({ runs, open }: { runs: Run[]; open: (r: Run) => void }) {
   const agents = runs.filter((r) => r.agent_metadata);
   const [group, setGroup] = useState("");
   const label = (r: Run) =>
-    r.agent_metadata!.model + " / " + r.agent_metadata!.prompt_version;
+    r.agent_metadata!.model + " / " + r.agent_metadata!.prompt_version +
+    (r.agent_metadata!.guidance_id ? " / guidance " + r.agent_metadata!.guidance_id.slice(0, 8) : "");
   const rows = agents.filter((r) => !group || label(r) === group);
   const stats = summarize(rows);
   return (
@@ -240,6 +247,7 @@ function Evaluation({ runs, open }: { runs: Run[]; open: (r: Run) => void }) {
         Times include failed runs. Review counts include safeguard reports.
         Select a run to inspect its evidence and record a verdict.
       </p>
+      <Improvement />
     </section>
   );
 }
@@ -343,7 +351,7 @@ function App() {
           </p>
         ) : (
           <div className="health row">
-            <span>DemoShop now</span>
+            <span>DemoShop simulator now</span>
             {[
               ["Checkout", health?.status],
               ["Database", health?.database],
@@ -416,7 +424,7 @@ function App() {
                     </div>
                     <strong>{r.problem}</strong>
                     <small className="mono">
-                      #{r.id.slice(0, 8)} · {runLabel(r)}
+                      #{r.id.slice(0, 8)} · {r.service === "slotsync" ? "SlotSync" : "DemoShop"} · {runLabel(r)}
                     </small>
                   </button>
                 ))}

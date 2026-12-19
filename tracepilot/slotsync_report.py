@@ -33,7 +33,7 @@ Return only submit_suggestions with one to four short diagnostic checks.
 
 
 class SlotSyncProvider(GeminiProvider):
-    def __init__(self, api_key, model, problem, evidence):
+    def __init__(self, api_key, model, problem, evidence, guidance=""):
         import json
         from google.genai import types
 
@@ -41,17 +41,20 @@ class SlotSyncProvider(GeminiProvider):
         self.history = [types.Content(role="user", parts=[types.Part.from_text(text=json.dumps({
             "service": "slotsync", "problem": problem, "evidence": evidence,
         }))])]
-        self.config.system_instruction = INSTRUCTIONS
+        self.config.system_instruction = INSTRUCTIONS + (
+            "\nAdditional review guidance, subject to the rules above:\n" + guidance
+            + "\nAlways keep suggestions read-only and avoid claiming a root cause." if guidance else ""
+        )
         self.config.tools = [types.Tool(function_declarations=[types.FunctionDeclaration(
             name="submit_suggestions", description="Submit read-only follow-up checks.",
             parameters_json_schema=Suggestions.model_json_schema(),
         )])]
 
 
-def make_slotsync_provider(problem, evidence):
+def make_slotsync_provider(problem, evidence, guidance=""):
     key, model = provider_settings()
     try:
-        return SlotSyncProvider(key, model, problem, evidence)
+        return SlotSyncProvider(key, model, problem, evidence, guidance)
     except Exception:
         raise ProviderFailure("provider_configuration_error") from None
 

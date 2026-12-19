@@ -31,6 +31,7 @@ export interface Run {
   agent_metadata: null | {
     model: string;
     prompt_version: string;
+    guidance_id?: string | null;
     model_calls: number;
     duration_ms: number | null;
     input_tokens: number | null;
