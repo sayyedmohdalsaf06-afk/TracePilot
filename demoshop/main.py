@@ -1,4 +1,5 @@
 """A small FastAPI service with a deliberately simulated checkout failure."""
+from collections import deque
 from threading import Lock
 from typing import Literal
 
@@ -8,7 +9,7 @@ from pydantic import BaseModel
 
 app = FastAPI(title="DemoShop", description="Fictional service with simulated data")
 lock = Lock()
-state = {"scenario": "healthy", "logs": []}
+state = {"scenario": "healthy", "logs": deque(maxlen=100)}
 
 
 class Scenario(BaseModel):
@@ -45,10 +46,8 @@ def checkout():
             return JSONResponse(status_code=200, content={"status": "completed", "simulated": True, "latency": "elevated"})
         if state["scenario"] == "database_failure":
             state["logs"].append({"service": "checkout", "level": "error", "message": "Database connection timed out"})
-            state["logs"] = state["logs"][-100:]
             return JSONResponse(status_code=503, content={"error": "checkout_unavailable", "simulated": True})
         state["logs"].append({"service": "checkout", "level": "info", "message": "Demo checkout completed"})
-        state["logs"] = state["logs"][-100:]
     return {"status": "completed", "simulated": True}
 
 
@@ -57,5 +56,5 @@ def logs(limit: int = 20):
     if not 1 <= limit <= 100:
         raise HTTPException(status_code=422, detail="limit must be between 1 and 100")
     with lock:
-        entries = list(state["logs"][-limit:])
+        entries = list(state["logs"])[-limit:]
     return {"entries": entries, "simulated": True}

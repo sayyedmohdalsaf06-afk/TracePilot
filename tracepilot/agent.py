@@ -1,13 +1,13 @@
 """Bounded, read-only investigation workflow independent of the model SDK."""
 from dataclasses import dataclass, field
 from time import monotonic
-from typing import Literal, Protocol
+from typing import Annotated, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from demoshop import main as demo
 
-PROMPT_VERSION = "incident-v3"
+PROMPT_VERSION = "incident-v4"
 MAX_TOOL_CALLS = 5
 MAX_MODEL_CALLS = 6
 SYSTEM_PROMPT = """You investigate fictional checkout incidents using read-only tools.
@@ -20,6 +20,9 @@ to low and explain what is missing. Do not say uncertainty is none: even when th
 immediate symptom is clear, explain what underlying cause is not established.
 Describe the actual number of log entries and never infer frequency from one entry.
 Next checks are suggestions for a human, never actions you execute.
+Availability and elevated latency can coexist. Empty logs do not explain their absence.
+Current health cannot establish a past incident, recovery, or log retention policy.
+Check service, database and recent logs before drawing conclusions.
 A healthy service process does not imply a healthy database.
 A latency warning establishes a symptom only. If the cause is unknown, describe
 the observed delay in summary, use outcome "inconclusive", confidence "low",
@@ -40,7 +43,7 @@ class Report(EmptyArgs):
     outcome: Literal["completed", "inconclusive"]
     summary: str = Field(min_length=1, max_length=1200)
     possible_cause: str | None = Field(default=None, max_length=1200)
-    evidence_ids: list[int] = Field(max_length=MAX_TOOL_CALLS)
+    evidence_ids: list[Annotated[int, Field(strict=True, ge=1)]] = Field(max_length=MAX_TOOL_CALLS)
     confidence: Literal["low", "medium", "high"]
     uncertainty: str = Field(min_length=1, max_length=1200)
     next_checks: list[str] = Field(min_length=1, max_length=5)
@@ -155,6 +158,10 @@ def rejection_reason(exc: ValueError) -> str:
 def validate_report(arguments: dict, steps: list[Evidence]) -> Report:
     report = Report.model_validate(arguments)
     valid_ids = {i for i, step in enumerate(steps, 1) if step.status == "completed"}
+    if len(set(report.evidence_ids)) != len(report.evidence_ids):
+        raise ValueError("duplicate evidence citation")
+    if valid_ids and not report.evidence_ids:
+        raise ValueError("cite completed checks")
     if not set(report.evidence_ids) <= valid_ids:
         raise ValueError("invalid evidence citation")
     if report.outcome == "completed" and (not report.evidence_ids or not report.possible_cause):
@@ -165,6 +172,12 @@ def validate_report(arguments: dict, steps: list[Evidence]) -> Report:
     meaningful = any(informative(steps[i - 1]) for i in report.evidence_ids)
     if report.outcome == "completed" and not meaningful:
         raise ValueError("insufficient evidence")
+    if report.outcome == "completed" and not any(
+        steps[i - 1].result.get("database") == "unreachable"
+        or steps[i - 1].result.get("status") == "unavailable"
+        for i in report.evidence_ids
+    ):
+        raise ValueError("no observed outage supports a cause")
     return report
 
 
@@ -194,6 +207,34 @@ def insufficient_evidence_report(steps: list[Evidence]) -> Report | None:
             "Collect application logs for an affected checkout request.",
         ],
     )
+
+
+def observation_report(steps: list[Evidence]) -> Report | None:
+    """Only summarize a complete, consistent set of simulated observations."""
+    if len(steps) != 3 or any(step.status != "completed" for step in steps):
+        return None
+    checks = {step.tool: step.result for step in steps}
+    if set(checks) != set(TOOLS):
+        return None
+    if checks["get_service_status"].get("status") != "healthy":
+        return None
+    if checks["get_database_status"].get("database") != "healthy":
+        return None
+    entries = checks["get_recent_logs"].get("entries", [])
+    signals = {(entry.get("level"), entry.get("message")) for entry in entries}
+    if signals == {("info", "Demo checkout completed")}:
+        summary = "Checkout and the database report healthy. The sampled checkout succeeded."
+        unknown = "These checks cannot confirm or explain an earlier failure."
+        next_check = "Review logs and error rates at the time the customer reported the issue."
+    elif signals == {("warning", "Simulated checkout latency exceeded threshold")}:
+        summary = "Checkout exceeded the latency threshold while both availability checks passed."
+        unknown = "The warning confirms a delay. It does not identify which component was slow."
+        next_check = "Compare request traces with database query timings for the slow checkout."
+    else:
+        return None
+    return Report(outcome="inconclusive", summary=summary, possible_cause=None,
+                  evidence_ids=[1, 2, 3], confidence="low", uncertainty=unknown,
+                  next_checks=[next_check])
 
 
 def investigate(provider: Provider) -> Run:
@@ -249,7 +290,7 @@ def investigate(provider: Provider) -> Run:
                 run.steps.append(step)
                 results.append((call, {"evidence_id": len(run.steps), "status": step.status, "result": step.result}))
             # Missing evidence is an expected outcome, not a provider or execution error.
-            safeguard = insufficient_evidence_report(run.steps)
+            safeguard = insufficient_evidence_report(run.steps) or observation_report(run.steps)
             if safeguard is not None:
                 run.report = safeguard.model_dump()
                 run.report_origin = "backend_safeguard"

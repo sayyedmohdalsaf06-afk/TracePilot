@@ -1,0 +1,65 @@
+name: Verify TracePilot
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: tracepilot
+        ports:
+          - 5432:5432
+        options: --health-cmd="pg_isready -U postgres" --health-interval=5s --health-timeout=5s --health-retries=10
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:test@localhost:5432/tracepilot
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: alembic upgrade head
+      - run: python -m pytest -q
+      - run: python benchmark.py
+      - run: npm ci && npm test && npm run build && npm run build:sample
+        working-directory: web
+      - name: Check sample reviews and exports
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python scripts/check_sample.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tracepilot-demo
+          path: |
+            web/dist
+            screenshots
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'release: TracePilot v1.0.0'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tracepilot-demo
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd web/dist && zip -qr ../../tracepilot-demo.zip .)
+          gh release create v1.0.0 tracepilot-demo.zip screenshots/*.png --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "TracePilot v1.0.0" --notes "Local incident investigation with read-only Gemini tools, evidence-linked reports, human review and JSON export. The standalone demo uses five scripted checkout cases. Serve the unzipped directory over HTTP. See the README for setup and evaluation limits."

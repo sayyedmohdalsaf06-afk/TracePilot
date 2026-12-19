@@ -1,3 +1,5 @@
+export const sample = import.meta.env?.MODE === "sample";
+
 export interface Step {
   evidence_id: number;
   tool: string;
@@ -30,7 +32,7 @@ export interface Run {
     model: string;
     prompt_version: string;
     model_calls: number;
-    duration_ms: number;
+    duration_ms: number | null;
     input_tokens: number | null;
     output_tokens: number | null;
     report_origin?: string;
@@ -52,6 +54,8 @@ export async function request<T>(
   data?: object,
   method = "POST",
 ): Promise<T> {
+  if (sample)
+    return (await import("./sample")).sampleRequest(path, data) as Promise<T>;
   const response = await fetch(
     "/api" + path,
     data
@@ -101,7 +105,11 @@ export function summarize(runs: Run[]) {
   const reports = runs.filter((r) => r.report);
   const reviewed = reports.filter((r) => r.review);
   const times = runs
-    .flatMap((r) => (r.agent_metadata ? [r.agent_metadata.duration_ms] : []))
+    .flatMap((r) =>
+      r.agent_metadata?.duration_ms != null
+        ? [r.agent_metadata.duration_ms]
+        : [],
+    )
     .sort((a, b) => a - b);
   const mid = Math.floor(times.length / 2);
   return {
@@ -133,7 +141,6 @@ export function runLabel(run: Run) {
     return "Database unreachable";
   if (checks.some((step) => step.result.status === "unavailable"))
     return "Checkout unavailable";
-  if (run.status === "inconclusive") return "Insufficient evidence";
   if (
     checks.some((step) =>
       step.result.entries?.some((entry) =>
@@ -142,6 +149,15 @@ export function runLabel(run: Run) {
     )
   )
     return "Latency warning";
+  if (
+    checks.some((step) =>
+      step.result.entries?.some(
+        (entry) => entry.message === "Demo checkout completed",
+      ),
+    )
+  )
+    return "Successful checkout observed";
+  if (run.status === "inconclusive") return "Insufficient evidence";
   return run.service;
 }
 

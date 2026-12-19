@@ -26,10 +26,10 @@ Run `python -m pytest -q` from the root. In web, run `npm test` and `npm run bui
 
 Local Chromium smoke checks used SQLite, a previously saved Gemini response and a fresh evidence-only checkout. They covered opening an evidence reference, saving a review, checking evaluation counts, triggering a simulated checkout and checking mobile width at 390 px. The frontend build and tests passed with Node 24. Backend tests passed with two dependency deprecation warnings.
 
-The migration and browser workflow still need a target Mac check with PostgreSQL and a new Gemini request. This single-user demo loads all history and has no authentication. Shared deployment, a held-out evaluation and live progress streaming are outside the current implementation. The Vite development proxy is local only. Serving a built bundle requires equivalent /api routing.
+The target Mac ran migration 0003 and exercised all five scenarios during development. A downloaded JSON record included the verdict, notes, original report and all three referenced checks. This single-user demo loads all history and has no authentication. Hosting the live API, a held-out evaluation and live progress streaming are outside the current implementation. The Vite development proxy is local only. Serving a built bundle requires equivalent /api routing.
 
 ## Report validation and latency
 
 Prompt incident-v3 separates a latency warning from its unknown cause. An inconclusive report can cite a warning and suggest further checks. If the model submits an invalid report after an informative observation, the backend allows one correction within the existing six-call budget. No further tools may run during correction. The Details tab shows report_retries and the most recent validation_issue, even when the correction succeeds. A second invalid submission remains a failure. Prior records have no retroactive diagnostic detail.
 
-The 30-test offline backend suite covers successful correction, repeated invalid references and rejected attempts to run additional checks. Live verification of this change is pending.
+With incident-v4, healthy availability and slow checkout can coexist. If all three checks establish successful checkout or a latency warning with healthy dependencies, a backend safeguard reports the observation and leaves the cause undetermined. The same history can contain older model reports. Use the prompt filter before comparing versions. See [verification](RELEASE.md).

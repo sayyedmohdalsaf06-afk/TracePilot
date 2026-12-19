@@ -2,9 +2,16 @@
 
 A local incident investigation application for software engineers. TracePilot gathers service health and log evidence from a fictional checkout service and can use Gemini to select permitted checks and produce a human-reviewable report.
 
-## Status
+## Try the investigation workflow
 
-V1 Phase 1 is locally verified on macOS with PostgreSQL. Phase 2 is locally verified with Gemini 3.1 Flash-Lite, model-generated reports, a deterministic insufficient-evidence safeguard and PostgreSQL persistence. The Phase 2 offline suite passed; report quality still requires human review. Phase 3 adds a React dashboard, evidence inspection, reviewer notes and evaluation summaries. All incidents and service data are simulated.
+Open **Orders fail at the final checkout step** in the scripted build. Follow E2 to the database check, compare it with E3, then save a review. The Evaluation page counts reviewer decisions separately from execution failures. Download the JSON record to see exactly what informed the report.
+
+| Mode | Evidence and reports | Review storage |
+|---|---|---|
+| Local | DemoShop with optional Gemini tool selection and backend safeguards | PostgreSQL |
+| Static demo | Five scripted examples, no API calls to Gemini | Current browser tab |
+
+The local API has no authentication and uses one shared simulator. Keep it on localhost. Only the static sample bundle is intended for sharing.
 
 ## Run locally
 
@@ -39,6 +46,12 @@ npm run dev
 ```
 
 Open [TracePilot](http://127.0.0.1:5173). Choose **New investigation** to run a simulated checkout. Select **Use current evidence** to preserve the current demo logs. See [Dashboard and evaluation](docs/DASHBOARD.md) for review instructions and limitations.
+
+## Verification
+
+Run `python benchmark.py` for the five offline cases. In web, run `npm test` and `npm run build`. To generate a standalone demo with the Python environment active, run `npm run build:sample`, then `python -m http.server 8080 --bind 127.0.0.1 --directory dist`. Open [the sample dashboard](http://127.0.0.1:8080). The two builds replace the same output directory.
+
+See [release checks and limitations](docs/RELEASE.md) for live evaluation, screenshots and deployment.
 
 ## Documentation
 

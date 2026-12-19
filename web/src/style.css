@@ -783,3 +783,14 @@ time {
     border: 0;
   }
 }
+
+.sample-note {
+  margin: 0 0 1.25rem;
+  line-height: 1.6;
+  color: #475570;
+}
+.heading a {
+  color: #3548bd;
+  font-weight: 600;
+  font-size: 0.9rem;
+}

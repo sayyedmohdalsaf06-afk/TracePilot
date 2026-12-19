@@ -58,3 +58,27 @@ test("history distinguishes a provider failure from observed database state", ()
     "provider timeout",
   );
 });
+
+test("history preserves the symptom when the cause is unknown", () => {
+  const run = {
+    status: "inconclusive",
+    steps: [
+      {
+        status: "completed",
+        result: {
+          entries: [
+            { message: "Simulated checkout latency exceeded threshold" },
+          ],
+        },
+      },
+    ],
+  } as Run;
+  assert.equal(runLabel(run), "Latency warning");
+});
+
+test("scripted cases do not contribute latency samples", () => {
+  assert.equal(
+    summarize([{ agent_metadata: { duration_ms: null } }] as Run[]).median,
+    null,
+  );
+});

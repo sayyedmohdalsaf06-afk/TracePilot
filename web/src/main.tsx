@@ -23,6 +23,7 @@ import {
   readable,
   request,
   scenarios,
+  sample,
   startRun,
   summarize,
   runLabel,
@@ -154,7 +155,7 @@ function Evaluation({ runs, open }: { runs: Run[]; open: (r: Run) => void }) {
       </select>
       <div className="metrics">
         {Object.entries({
-          "Agent runs": rows.length,
+          [sample ? "Sample cases" : "Agent runs"]: rows.length,
           "Failed runs": stats.failed,
           "Median duration": duration(stats.median),
           "Reports reviewed": reviewCount(stats.reviewed, stats.reports),
@@ -239,7 +240,7 @@ function App() {
     try {
       const [items, info] = await Promise.all([
         request<Run[]>("/investigations"),
-        request<Health>("/demo/health"),
+        sample ? undefined : request<Health>("/demo/health"),
       ]);
       setRuns(items);
       setHealth(info);
@@ -297,40 +298,56 @@ function App() {
       <main className="wrap">
         <div className="row heading">
           <h1>{evaluation ? "Evaluation" : "Investigations"}</h1>
-          <button
-            className="primary push"
-            disabled={loading}
-            onClick={() => create(true)}
-          >
-            <Plus />
-            New investigation
-          </button>
+          {sample ? (
+            <a
+              className="push"
+              href="https://github.com/sayyedmohdalsaf06-afk/TracePilot"
+            >
+              View source ↗
+            </a>
+          ) : (
+            <button
+              className="primary push"
+              disabled={loading}
+              onClick={() => create(true)}
+            >
+              <Plus />
+              New investigation
+            </button>
+          )}
         </div>
-        <div className="health row">
-          <span>DemoShop now</span>
-          {[
-            ["Checkout", health?.status],
-            ["Database", health?.database],
-          ].map(([label, value], i) => (
-            <div key={label}>
-              {i ? <Database /> : <Server />}
-              {label}
-              <span className={"signal " + value}>
-                <i />
-                {value ?? (loading ? "Loading" : "Offline")}
-              </span>
-            </div>
-          ))}
-          <button
-            className="icon push"
-            title="Refresh history and health"
-            aria-label="Refresh history and health"
-            onClick={refresh}
-            disabled={loading}
-          >
-            <RefreshCw />
-          </button>
-        </div>
+        {sample ? (
+          <p className="sample-note">
+            Interactive demo · Five scripted cases. Select a case to inspect
+            evidence or save a review in this tab. No live model calls.
+          </p>
+        ) : (
+          <div className="health row">
+            <span>DemoShop now</span>
+            {[
+              ["Checkout", health?.status],
+              ["Database", health?.database],
+            ].map(([label, value], i) => (
+              <div key={label}>
+                {i ? <Database /> : <Server />}
+                {label}
+                <span className={"signal " + value}>
+                  <i />
+                  {value ?? (loading ? "Loading" : "Offline")}
+                </span>
+              </div>
+            ))}
+            <button
+              className="icon push"
+              title="Refresh history and health"
+              aria-label="Refresh history and health"
+              onClick={refresh}
+              disabled={loading}
+            >
+              <RefreshCw />
+            </button>
+          </div>
+        )}
         {error && <p role="alert">{error}</p>}
         {evaluation ? (
           <Evaluation runs={runs} open={open} />
