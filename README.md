@@ -59,7 +59,7 @@ See [release checks and limitations](docs/RELEASE.md) for live evaluation, scree
 
 ## SlotSync connection
 
-The local SlotSync connection collects a workshop endpoint check, probe history and filtered Docker access records. Gemini can suggest follow-up checks for a saved evidence snapshot. Follow the [connection guide](docs/V2_PHASE1.md) and [investigation guide](docs/V2_PHASE2.md). Live Phase 2 verification remains pending.
+The local SlotSync connection collects a workshop endpoint check, probe history and filtered Docker access records. Gemini can suggest follow-up checks for a saved evidence snapshot. Follow the [connection guide](docs/V2_PHASE1.md) and [investigation guide](docs/V2_PHASE2.md). The local report, review and export were exercised with Gemini on the target Mac.
 
 ## Documentation
 
