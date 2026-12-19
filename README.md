@@ -1,23 +1,31 @@
 # TracePilot
 
-A local incident investigation application for software engineers. TracePilot gathers service health and log evidence from a fictional checkout service and can use Gemini to select permitted checks and produce a human-reviewable report.
+TracePilot is a local incident investigation prototype for examining service observations, reviewing evidence-linked reports, and comparing proposed investigation guidance.
 
-## Try the investigation workflow
+[Interactive demo](https://tracepilot-checkout-lab.praiseworthypitch512.chatgpt.site) · [Demo guide](docs/DEMO.md) · [Architecture](docs/ARCHITECTURE.md) · [Verification](https://github.com/sayyedmohdalsaf06-afk/TracePilot/actions)
 
-[Open the interactive demo](https://tracepilot-checkout-lab.praiseworthypitch512.chatgpt.site) · [Verification runs](https://github.com/sayyedmohdalsaf06-afk/TracePilot/actions)
+## What it does
 
-Open **Orders fail at the final checkout step** in the scripted build. Follow E2 to the database check, compare it with E3, then save a review. The Evaluation page counts reviewer decisions separately from execution failures. Download the JSON record to see exactly what informed the report.
+- Runs investigations against DemoShop's simulated checkout scenarios.
+- Collects a workshop endpoint check, probe history and filtered access records from a local SlotSync instance.
+- Tests and saves local HTTP endpoints and records their status and response time.
+- Presents evidence, uncertainty and suggested checks alongside saved investigations.
+- Records human reviews and compares original guidance with a proposed addition on prepared cases.
 
-| Mode | Evidence and reports | Review storage |
-|---|---|---|
-| Local | DemoShop with optional Gemini tool selection and backend safeguards | PostgreSQL |
-| Static demo | Five scripted examples, no API calls to Gemini | Current browser tab |
+DemoShop can use a bounded Gemini tool-calling workflow. For SlotSync, the backend constructs the observation summary from collected evidence and Gemini suggests follow-up checks. A reviewer decides whether to activate proposed guidance.
 
-The local API has no authentication and uses one shared simulator. Keep it on localhost. Only the static sample bundle is intended for sharing.
+| Experience | Data and model calls | Storage |
+| --- | --- | --- |
+| Local application | Simulated DemoShop scenarios, local SlotSync or local HTTP checks; optional Gemini requests | Configured local database |
+| Public demo | Five scripted scenarios and a scripted comparison; no live Gemini calls | Current browser tab |
 
-## Run locally
+**Scope:** The API is a single-user local prototype without login or per-user isolation. Keep it bound to localhost. The hosted sample is suitable for sharing; do not send real customer information or secrets in issue descriptions or reviews.
 
-Requires Python, Docker Desktop (for PostgreSQL), and a Gemini API key only for agent mode.
+## Local setup
+
+Requirements: Python 3.13, Node.js 24, Docker with Compose, and npm. A Gemini API key and accessible model are needed only for model-backed investigations and comparisons.
+
+In a terminal at the repository root:
 
 ```bash
 python3 -m venv .venv
@@ -26,20 +34,15 @@ python -m pip install -r requirements-dev.txt
 docker compose up -d
 export DATABASE_URL="postgresql+psycopg://tracepilot:local-only@localhost:5433/tracepilot"
 alembic upgrade head
-python -m pytest -q
+```
+
+For model-backed workflows, set `GEMINI_API_KEY` and `GEMINI_MODEL` in this terminal before starting the backend. Keep the key private and out of source files. The development runs used `gemini-3.1-flash-lite`; model access and quota depend on the provider account.
+
+```bash
 uvicorn tracepilot.main:app --reload
 ```
 
-- [TracePilot API](http://127.0.0.1:8000/docs)
-- [DemoShop API](http://127.0.0.1:8000/demo/docs)
-
-Select a simulated scenario in DemoShop, call checkout, and create an investigation in TracePilot. The default collection mode needs no provider. For agent mode, see [Phase 2 setup and contract](PHASE2.md). Run locally in a single process. Never send real customer data or credentials to the demo.
-
-## Dashboard
-
-Use the same server shell for DATABASE_URL, GEMINI_API_KEY and GEMINI_MODEL. Set them before starting Uvicorn. Evidence-only mode works without Gemini. Upgrade existing databases with `alembic upgrade head` before starting the API.
-
-In a second terminal, from the repository root, use Node 24 (tested) with npm.
+In a second terminal:
 
 ```bash
 cd web
@@ -47,34 +50,34 @@ npm ci
 npm run dev
 ```
 
-Open [TracePilot](http://127.0.0.1:5173). Choose **New investigation** to run a simulated checkout. Select **Use current evidence** to preserve the current demo logs. See [Dashboard and evaluation](docs/DASHBOARD.md) for review instructions and limitations.
+Open [TracePilot](http://127.0.0.1:5173). The local [API documentation](http://127.0.0.1:8000/docs) describes request and response formats.
+
+To inspect SlotSync, start a local SlotSync instance first. The dedicated integration defaults to `http://127.0.0.1:3000`; see the [SlotSync connection guide](docs/V2_PHASE1.md). The general [Connections page](docs/CONNECTIONS.md) collects endpoint evidence only.
+
+## Review and evaluation
+
+An investigation retains the issue, observations, report and review when available. Evidence references identify recorded checks; they do not independently prove a diagnosis. Reports may remain inconclusive when the evidence is insufficient.
+
+The evaluation workflow can propose guidance from selected review notes, compare it against the baseline using the same prepared evidence, and save human assessments. The checks validate structure and observations; they do not establish the quality of suggestions. See [evaluation](docs/EVALUATION.md) for data, cost and interpretation limits.
 
 ## Verification
 
-Run `python benchmark.py` for the five offline cases. In web, run `npm test` and `npm run build`. To generate a standalone demo with the Python environment active, run `npm run build:sample`, then `python -m http.server 8080 --bind 127.0.0.1 --directory dist`. Open [the sample dashboard](http://127.0.0.1:8080). The two builds replace the same output directory.
+```bash
+python -m pytest -q
+python benchmark.py
+cd web
+npm test
+npm run build
+```
 
-In a [live development benchmark](docs/RELEASE.md#live-benchmark), all five simulated cases passed structural checks. Gemini wrote two reports and backend safeguards produced three. Evidence review flagged an overconfident diagnosis.
-
-See [release checks and limitations](docs/RELEASE.md) for live evaluation, screenshots and deployment.
-
-## SlotSync connection
-
-The local SlotSync connection collects a workshop endpoint check, probe history and filtered Docker access records. Gemini can suggest follow-up checks for a saved evidence snapshot. Follow the [connection guide](docs/V2_PHASE1.md) and [investigation guide](docs/V2_PHASE2.md). The local report, review and export were exercised with Gemini on the target Mac.
-
-## Feedback and comparison
-
-Review SlotSync investigations, propose guidance from revision notes, and compare it against the original instructions on prepared development and reserved cases. A person decides whether to activate guidance. The public demonstration simulates this workflow without provider calls. See the [evaluation guide](docs/EVALUATION.md) and [demo guide](docs/DEMO.md).
-
-## Local endpoint connections
-
-The local Connections page can test, save and collect status evidence from a loopback HTTP endpoint. It does not read response bodies or diagnose causes. See [local endpoint connections](docs/CONNECTIONS.md) for scope and limitations. The API remains single-user and must be kept on localhost.
+The offline benchmark uses prepared cases. Live provider checks require credentials and may incur usage or quota limits. See the [test plan](docs/TEST_PLAN.md) and [release notes](docs/RELEASE.md) for scope and recorded results.
 
 ## Documentation
 
-- [Project brief and feasibility](docs/PROJECT_BRIEF.md)
-- [Product and software requirements](docs/REQUIREMENTS.md)
-- [Architecture, data and API design](docs/ARCHITECTURE.md)
-- [Test and evaluation plan](docs/TEST_PLAN.md)
-- [Roadmap, backlog and risks](docs/ROADMAP.md)
-- [Phase 1 verification](PHASE1.md)
-- [Phase 2 design and verification](PHASE2.md)
+- [Demo and live verification](docs/DEMO.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Dashboard workflow](docs/DASHBOARD.md)
+- [Local endpoint connections](docs/CONNECTIONS.md)
+- [SlotSync connection](docs/V2_PHASE1.md) and [report workflow](docs/V2_PHASE2.md)
+- [Evaluation](docs/EVALUATION.md) and [test plan](docs/TEST_PLAN.md)
+- [Project scope](docs/PROJECT_BRIEF.md), [requirements](docs/REQUIREMENTS.md), and [roadmap](docs/ROADMAP.md)
