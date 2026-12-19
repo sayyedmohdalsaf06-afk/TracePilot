@@ -17,10 +17,20 @@ record = {
                     "duration_ms":42,"input_tokens":10,"output_tokens":5,
                     "report_origin":"backend_with_model_suggestions","error":None}}
 runs=[]
+connections=[]
 def route_request(route):
  request=route.request
  path=request.url.split('/api',1)[-1]
  if path=="/investigations": data=runs
+ elif path=="/connections" and request.method=="GET": data=connections
+ elif path=="/connections" and request.method=="POST":
+  data={"id":"local-1", **request.post_data_json}
+  connections.append(data)
+ elif path=="/connections/test": data={"status":"responding","http_status":200,"duration_ms":12}
+ elif path=="/local-connections/local-1/collect":
+  data={**record, "id":"local-run", "service":"endpoint", "problem":request.post_data_json["problem"],
+        "status":"collected","report":None,"agent_metadata":None}
+  runs.insert(0,data)
  elif path=="/improvements": data={"feedback": [], "proposals": [], "comparisons": []}
  elif path=="/demo/health": data={"status":"healthy","database":"healthy"}
  elif path=="/connections/slotsync/collect":
@@ -53,6 +63,14 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,direct
   page.get_by_text("Review saved").wait_for()
   page.get_by_text("Evaluation",exact=True).click()
   page.get_by_text("1 / 1",exact=True).first.wait_for()
+  page.get_by_role("button",name="Connections",exact=True).click()
+  page.get_by_label("Application name").fill("Local catalog")
+  page.get_by_role("button",name="Test connection").click()
+  page.get_by_text("Test: responding · HTTP 200 · 12 ms").wait_for()
+  page.get_by_role("button",name="Save connection").click()
+  page.get_by_text("Local catalog").wait_for()
+  page.get_by_role("button",name="Collect evidence").click()
+  page.get_by_text("Local endpoint",exact=False).first.wait_for()
   print("SlotSync dashboard workflow passed")
   browser.close()
  server.shutdown()

@@ -33,6 +33,7 @@ import {
 } from "./data";
 import { Badge, Report } from "./Report";
 import { Improvement } from "./Improvement";
+import { Connections } from "./Connections";
 
 function NewRun({
   close,
@@ -262,6 +263,7 @@ function App() {
   const [error, setError] = useState("");
   const [creating, create] = useState(false);
   const [evaluation, evaluate] = useState(false);
+  const [connectionsView, showConnections] = useState(false);
   async function refresh() {
     setLoading(true);
     setError("");
@@ -287,6 +289,7 @@ function App() {
     filter("");
     search("");
     evaluate(false);
+    showConnections(false);
   }
   const visible = runs.filter(
     (r) =>
@@ -308,14 +311,15 @@ function App() {
             TracePilot
           </div>
           <nav>
-            <button aria-pressed={!evaluation} onClick={() => evaluate(false)}>
+            <button aria-pressed={!evaluation && !connectionsView} onClick={() => { evaluate(false); showConnections(false); }}>
               <Layers />
               Investigations
             </button>
-            <button aria-pressed={evaluation} onClick={() => evaluate(true)}>
+            <button aria-pressed={evaluation && !connectionsView} onClick={() => { evaluate(true); showConnections(false); }}>
               <ChartNoAxesCombined />
               Evaluation
             </button>
+            {!sample && <button aria-pressed={connectionsView} onClick={() => { showConnections(true); evaluate(false); }}><Server />Connections</button>}
           </nav>
           <span className="demo push">
             <FlaskConical />
@@ -325,7 +329,7 @@ function App() {
       </header>
       <main className="wrap">
         <div className="row heading">
-          <h1>{evaluation ? "Evaluation" : "Investigations"}</h1>
+          <h1>{connectionsView ? "Connections" : evaluation ? "Evaluation" : "Investigations"}</h1>
           {sample ? (
             <a
               className="push"
@@ -377,7 +381,9 @@ function App() {
           </div>
         )}
         {error && <p role="alert">{error}</p>}
-        {evaluation ? (
+        {connectionsView ? (
+          <Connections created={(r) => { setRuns((old) => [r, ...old]); open(r); }} />
+        ) : evaluation ? (
           <Evaluation runs={runs} open={open} />
         ) : (
           <div className="workspace">
@@ -424,7 +430,7 @@ function App() {
                     </div>
                     <strong>{r.problem}</strong>
                     <small className="mono">
-                      #{r.id.slice(0, 8)} · {r.service === "slotsync" ? "SlotSync" : "DemoShop"} · {runLabel(r)}
+                      #{r.id.slice(0, 8)} · {r.service === "slotsync" ? "SlotSync" : r.service === "endpoint" ? "Local endpoint" : "DemoShop"} · {runLabel(r)}
                     </small>
                   </button>
                 ))}

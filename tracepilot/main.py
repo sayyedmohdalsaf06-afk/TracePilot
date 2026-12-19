@@ -12,7 +12,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship,
 from demoshop.main import app as demo_app, health, logs
 from tracepilot.agent import MAX_MODEL_CALLS, MAX_TOOL_CALLS, PROMPT_VERSION, ProviderFailure, investigate
 from tracepilot.gemini import make_provider
-from tracepilot import slotsync, evaluation
+from tracepilot import slotsync, evaluation, connections
 from tracepilot.improvement import Proposal, make_proposal_provider
 from tracepilot.slotsync_report import PROMPT_VERSION as SLOTSYNC_PROMPT, generate, make_slotsync_provider
 
@@ -74,6 +74,25 @@ class EvaluationComparison(Base):
     results: Mapped[list] = mapped_column(JSON)
 
 
+class LocalConnection(Base):
+    __tablename__ = "local_connections"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    name: Mapped[str] = mapped_column(String(80))
+    endpoint: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+class ConnectionInput(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    endpoint: str = Field(min_length=1, max_length=500)
+
+
+def connection_json(item):
+    return {"id": item.id, "name": item.name, "endpoint": item.endpoint, "created_at": item.created_at.isoformat()}
+
+
+
+
 class CreateInvestigation(BaseModel):
     service: str = Field(pattern="^checkout$")
     problem: str = Field(min_length=1, max_length=2000)
@@ -81,6 +100,71 @@ class CreateInvestigation(BaseModel):
 
 
 app = FastAPI(title="TracePilot", description="Read-only simulated incident investigation")
+
+
+@app.get("/connections")
+def list_connections():
+    with Session() as db:
+        return [connection_json(item) for item in db.scalars(
+            select(LocalConnection).order_by(LocalConnection.created_at.desc())).all()]
+
+
+@app.post("/connections/test")
+def test_connection(body: ConnectionInput):
+    if not body.name.strip():
+        raise HTTPException(422, "Name must not be blank")
+    try:
+        return connections.probe(body.endpoint)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+
+
+@app.post("/connections", status_code=201)
+def save_connection(body: ConnectionInput):
+    if not body.name.strip():
+        raise HTTPException(422, "Name must not be blank")
+    try:
+        endpoint = connections.local_endpoint(body.endpoint)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    with Session.begin() as db:
+        item = LocalConnection(name=body.name.strip(), endpoint=endpoint)
+        db.add(item)
+        db.flush()
+        return connection_json(item)
+
+
+@app.delete("/connections/{connection_id}", status_code=204)
+def delete_connection(connection_id: str):
+    with Session.begin() as db:
+        item = db.get(LocalConnection, connection_id)
+        if not item:
+            raise HTTPException(404, "Connection not found")
+        db.delete(item)
+
+
+class EndpointInvestigation(BaseModel):
+    problem: str = Field(min_length=1, max_length=2000)
+
+
+@app.post("/local-connections/{connection_id}/collect", status_code=201)
+def collect_connection(connection_id: str, body: EndpointInvestigation):
+    if not body.problem.strip():
+        raise HTTPException(422, "Problem must not be blank")
+    with Session() as db:
+        connection = db.get(LocalConnection, connection_id)
+        if not connection:
+            raise HTTPException(404, "Connection not found")
+        name, endpoint = connection.name, connection.endpoint
+    observation = connections.probe(endpoint)
+    observation["source"] = name
+    with Session.begin() as db:
+        item = Investigation(service="endpoint", problem=body.problem.strip(),
+                             status="collected" if observation["status"] == "responding" else "partial")
+        item.steps = [Step(tool="http_endpoint_probe", status="completed", result=observation)]
+        db.add(item)
+        db.flush()
+        return serialize(item)
 
 
 def serialize(item: Investigation):
@@ -266,9 +350,21 @@ def list_improvements():
         feedback = db.scalars(select(Investigation).where(Investigation.service == "slotsync")).all()
         eligible = [item for item in feedback if item.review and
                     item.review.get("verdict") == "needs_revision" and item.review.get("note")]
+        comparison_feedback = []
+        for comparison in comparisons:
+            for row in comparison.results:
+                for variant in ("baseline", "candidate"):
+                    review = row[variant].get("review")
+                    if review and review.get("verdict") == "needs_revision" and review.get("note"):
+                        comparison_feedback.append({
+                            "id": f"comparison:{comparison.id}:{row['case_id']}:{variant}",
+                            "problem": f"Comparison {row['case_id']} ({variant})",
+                            "note": review["note"],
+                        })
         return {"proposals": [proposal_json(p) for p in proposals],
                 "comparisons": [comparison_json(c) for c in comparisons],
-                "feedback": [{"id": x.id, "problem": x.problem, "note": x.review["note"]} for x in eligible]}
+                "feedback": [{"id": x.id, "problem": x.problem, "note": x.review["note"]} for x in eligible]
+                            + comparison_feedback}
 
 
 class ProposalRequest(BaseModel):
@@ -280,11 +376,25 @@ def create_proposal(body: ProposalRequest):
     if len(set(body.feedback_ids)) != len(body.feedback_ids):
         raise HTTPException(422, "Choose distinct reviews")
     with Session() as db:
-        items = [db.get(Investigation, ident) for ident in body.feedback_ids]
-        if any(not x or x.service != "slotsync" or not x.review or
-               x.review.get("verdict") != "needs_revision" or not x.review.get("note") for x in items):
-            raise HTTPException(422, "Choose SlotSync reviews with revision notes")
-        feedback = [{"problem": x.problem, "note": x.review["note"]} for x in items]
+        feedback = []
+        for ident in body.feedback_ids:
+            if ident.startswith("comparison:"):
+                parts = ident.split(":")
+                if len(parts) != 4 or parts[3] not in ("baseline", "candidate"):
+                    raise HTTPException(422, "Invalid comparison review")
+                comparison = db.get(EvaluationComparison, parts[1])
+                row = next((r for r in comparison.results if r["case_id"] == parts[2]), None) if comparison else None
+                review = row[parts[3]].get("review") if row else None
+                if not review or review.get("verdict") != "needs_revision" or not review.get("note"):
+                    raise HTTPException(422, "Choose reviews with revision notes")
+                feedback.append({"problem": f"Comparison {parts[2]} ({parts[3]})", "note": review["note"]})
+            else:
+                item = db.get(Investigation, ident)
+                if not item or item.service != "slotsync" or not item.review or (
+                    item.review.get("verdict") != "needs_revision" or not item.review.get("note")
+                ):
+                    raise HTTPException(422, "Choose SlotSync reviews with revision notes")
+                feedback.append({"problem": item.problem, "note": item.review["note"]})
     try:
         provider = make_proposal_provider(feedback)
         try:

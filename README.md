@@ -65,6 +65,10 @@ The local SlotSync connection collects a workshop endpoint check, probe history 
 
 Review SlotSync investigations, propose guidance from revision notes, and compare it against the original instructions on prepared development and reserved cases. A person decides whether to activate guidance. The public demonstration simulates this workflow without provider calls. See the [evaluation guide](docs/EVALUATION.md) and [demo guide](docs/DEMO.md).
 
+## Local endpoint connections
+
+The local Connections page can test, save and collect status evidence from a loopback HTTP endpoint. It does not read response bodies or diagnose causes. See [local endpoint connections](docs/CONNECTIONS.md) for scope and limitations. The API remains single-user and must be kept on localhost.
+
 ## Documentation
 
 - [Project brief and feasibility](docs/PROJECT_BRIEF.md)

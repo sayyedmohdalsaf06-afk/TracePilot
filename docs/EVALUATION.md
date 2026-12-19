@@ -2,7 +2,7 @@
 
 TracePilot can compare the original SlotSync follow-up instructions with a proposed addition. The comparison uses the same prepared evidence for each side. It does not change the underlying model or automatically apply a proposal.
 
-1. Review a SlotSync report and save a **Needs Revision** verdict with a specific note. Use fictional information: selected notes are sent to the configured Gemini provider.
+1. Review a SlotSync report or a comparison result and save a **Needs Revision** verdict with a specific note. Use fictional information: selected notes are sent to the configured Gemini provider.
 2. In Evaluation, select one to five notes and create a guidance proposal. Inspect the proposal before comparing it.
 3. Run the development comparison. It uses three prepared cases and makes up to six model calls, one per side for each case. The separate reserved set has two cases and makes up to four calls. Proposal generation makes one additional call. Provider usage and quota apply.
 4. Inspect the evidence, expected observations and both outputs. Record a human verdict and note for each side. Download the comparison if needed.

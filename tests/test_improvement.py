@@ -86,6 +86,18 @@ def test_proposal_comparison_review_adoption_and_reset(api_client, monkeypatch):
     assert active_run["agent_metadata"]["guidance_id"] == proposal["id"]
     assert api_client.put("/improvements/baseline").json()["status"] == "baseline"
     assert api_client.get("/improvements").json()["proposals"][0]["status"] == "draft"
+    feedback = api_client.get("/improvements").json()["feedback"]
+    comparison_review = next(item for item in feedback if item["id"].startswith("comparison:"))
+    assert comparison_review["note"] == "Too general."
+    captured = []
+    def proposal_from_comparison(notes):
+        captured.extend(notes)
+        return Provider([Turn([Call("submit_proposal", {"guidance": "Avoid unsupported assumptions."})])])
+    monkeypatch.setattr(main, "make_proposal_provider", proposal_from_comparison)
+    updated = api_client.post("/improvements/proposals", json={"feedback_ids": [comparison_review["id"]]})
+    assert updated.status_code == 201
+    assert captured[0]["note"] == "Too general."
+    assert updated.json()["feedback_snapshot"] == captured
 
 
 def test_cannot_adopt_failed_comparison(api_client, monkeypatch):

@@ -85,6 +85,7 @@ export function Improvement() {
       "PUT",
     );
     setState((old) => ({ ...old, comparisons: old.comparisons.map((item) => item.id === result.id ? result : item) }));
+    if (!sample) await refresh();
   }
 
   return (
@@ -104,7 +105,7 @@ export function Improvement() {
       <div className="panel improvement-section">
         <span className="eyebrow">01 · Feedback</span>
         <h3>Choose reviews needing revision</h3>
-        <p>Select up to five SlotSync reviews with notes. Your feedback is sent when you create a proposal.</p>
+        <p>Select up to five SlotSync investigation or comparison reviews with notes. Your feedback is sent when you create a proposal.</p>
         {state.feedback.length ? <div className="feedback-list">{state.feedback.map((item) => (
           <label key={item.id} className="feedback-item">
             <input type="checkbox" checked={selected.includes(item.id)} disabled={busy}
