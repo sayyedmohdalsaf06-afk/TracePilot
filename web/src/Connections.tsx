@@ -25,16 +25,16 @@ export function Connections({ created }: { created: (run: Run) => void }) {
     finally { setBusy(false); }
   }
 
-  return <section className="evaluation">
+  return <section className="evaluation connections">
     <p>Configure a local HTTP endpoint. TracePilot records its response status and timing; it does not inspect the response body or diagnose a cause.</p>
-    <div className="panel" style={{ padding: 24 }}>
+    <div className="panel connection-panel">
       <h2>New connection</h2>
       <label>Application name<input value={name} maxLength={80} onChange={(e) => { setName(e.target.value); setResult(null); }} /></label>
       <label>Local endpoint<input value={endpoint} maxLength={500} onChange={(e) => { setEndpoint(e.target.value); setResult(null); }} /></label>
       <small>Local HTTP only. Do not include credentials or query parameters.</small>
       {error && <p role="alert">{error}</p>}
       {result && <p role="status">Test: {result.status.replaceAll("_", " ")}{result.http_status ? ` · HTTP ${result.http_status}` : ""} · {result.duration_ms} ms</p>}
-      <div className="row">
+      <div className="connection-actions">
         <button disabled={busy || !name.trim() || !endpoint.trim()} onClick={() => void execute(async () => {
           setResult(await request<Probe>("/connections/test", { name, endpoint }));
         })}>Test connection</button>
@@ -44,11 +44,11 @@ export function Connections({ created }: { created: (run: Run) => void }) {
         })}>Save connection</button>
       </div>
     </div>
-    <div className="panel" style={{ padding: 24, marginTop: 20 }}>
+    <div className="panel connection-panel">
       <h2>Saved connections</h2>
       <label>Issue description<input maxLength={2000} value={problem} onChange={(e) => setProblem(e.target.value)} /></label>
       {items.length === 0 && <p>No connections saved yet.</p>}
-      {items.map((item) => <div key={item.id} style={{ borderTop: "1px solid #e1e5ec", padding: "16px 0" }}>
+      {items.map((item) => <div key={item.id} className="connection-item">
         <strong>{item.name}</strong><p>{item.endpoint}</p>
         <button disabled={busy || !problem.trim()} onClick={() => void execute(async () => {
           created(await request<Run>(`/local-connections/${item.id}/collect`, { problem }));

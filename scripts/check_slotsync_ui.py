@@ -64,6 +64,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,direct
   page.get_by_text("Evaluation",exact=True).click()
   page.get_by_text("1 / 1",exact=True).first.wait_for()
   page.get_by_role("button",name="Connections",exact=True).click()
+  assert page.get_by_label("Local endpoint").bounding_box()["width"] > 400
   page.get_by_label("Application name").fill("Local catalog")
   page.get_by_role("button",name="Test connection").click()
   page.get_by_text("Test: responding · HTTP 200 · 12 ms").wait_for()
